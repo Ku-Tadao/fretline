@@ -27,7 +27,8 @@ export class Highway {
   private mirror=false
   // Neck: left to right is the guitar neck. Lanes: one lane per string.
   private neck=localStorage.getItem('fretline.layout')==='neck'
-  private lefty=localStorage.getItem('fretline.lefty')==='on'
+  // Shared with the 2D fretboard's Left-handed button.
+  private get lefty(){return localStorage.getItem('fretline.leftHanded')==='on'}
   private maxFret=24
   private wide=false
   private span=3
@@ -48,9 +49,9 @@ export class Highway {
       this.show(true)
     }
     $('lefty').onclick=()=>{
-      this.lefty=!this.lefty
-      localStorage.setItem('fretline.lefty',this.lefty?'on':'off')
+      localStorage.setItem('fretline.leftHanded',this.lefty?'off':'on')
       this.show(true)
+      this.app.hooks.refresh?.(this.app)
     }
     $('wide').onclick=()=>this.focus(!this.wide)
     active('wide',false)

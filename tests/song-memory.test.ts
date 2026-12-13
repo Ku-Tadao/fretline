@@ -35,6 +35,8 @@ test('corrupt, old or foreign data is ignored safely',()=>{
     {...song('4'),state:{...song('4').state,speed:null}},
     {...song('5'),state:{...song('5').state,mixer:{Bass:{muted:1,solo:false,volume:1}}}},
     {...song('6'),state:{...song('6').state,draft:{kind:'kazoo'}}},
+    {...song('7'),state:{...song('7').state,route:'middle'}},
+    {...song('8'),state:{...song('8').state,mixer:{Bass:{muted:false,solo:false,volume:1,route:'up'}}}},
     null,'text',
   ]
   const m=parse(JSON.stringify({v:VERSION,songs:[...bad,song('ok',5),song('ok',2)]}))
@@ -46,6 +48,13 @@ test('keeps an edited draft',()=>{
     tuning:[28,33,38,43],capo:0,bar1:0,meter:4,bpm:120,fixedTempo:false}
   const s=song('d',1,{state:{...song('d').state,useDraft:true,draft}})
   assert.deepEqual(parse(JSON.stringify(remember(parse(null),s))).songs[0].state.draft,draft)
+})
+
+test('keeps the L/R channel choice',()=>{
+  const s=song('r',1,{state:{...song('r').state,route:'left',mixer:{Guitar:{muted:false,solo:false,volume:1,route:'right'}}}})
+  const back=parse(JSON.stringify(remember(parse(null),s))).songs[0].state
+  assert.equal(back.route,'left')
+  assert.equal(back.mixer.Guitar.route,'right')
 })
 
 test('relative times',()=>{

@@ -34,6 +34,7 @@ export function boardRefresh(app:Studio){
   board.hidden=!on||!tuning.length
   last=-2
   resetChords()
+  lefty=saved('fretline.leftHanded',false) // the 3D Neck view shares this setting
   if(board.hidden) return
   capo=d?.capo??app.part?.capo??0
   strings=tuning.length
@@ -61,14 +62,14 @@ export function boardRefresh(app:Studio){
     ${capo?`<i class="capo" style="left:${x(capo)}%" title="Capo ${capo}"></i>`:''}
     <div id="boardScale"></div><div id="boardDots"></div></div><div id="chordBox" hidden></div>
     <div class="boardopts">
-      <button id="lefty" title="Flip the neck so the nut is on the right">Left-handed</button>
+      <button id="boardLefty" title="Flip the neck so the nut is on the right">Left-handed</button>
       <button id="lowTop" title="Put the lowest string on top, as you see it looking down at the neck">Low on top</button>
     </div>`
-  active('lefty',lefty);active('lowTop',lowTop)
+  active('boardLefty',lefty);active('lowTop',lowTop)
   const flip=(id:string,keyName:string,get:()=>boolean,set:(v:boolean)=>void)=>{
     button(id).onclick=()=>{set(!get());localStorage.setItem(keyName,get()?'on':'off');boardRefresh(app)}
   }
-  flip('lefty','fretline.leftHanded',()=>lefty,v=>lefty=v)
+  flip('boardLefty','fretline.leftHanded',()=>lefty,v=>lefty=v)
   flip('lowTop','fretline.lowOnTop',()=>lowTop,v=>lowTop=v)
   const save=()=>{localStorage.setItem('fretline.scale',JSON.stringify(scale));$('scaleHint').textContent='';drawScale(app)}
   const pick=(id:string)=>$(id) as HTMLSelectElement

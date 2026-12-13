@@ -5,10 +5,11 @@ import type { Anchor,Draft } from './music'
 export const VERSION=1
 export const LIMIT=40 // songs kept; the oldest is forgotten first
 export type View='scroll'|'page'|'3d'
-export type Mix=Record<string,{muted:boolean;solo:boolean;volume:number}>
+export type Route='stereo'|'left'|'right'
+export type Mix=Record<string,{muted:boolean;solo:boolean;volume:number;route?:Route}>
 export type SongState={
   anchors:Anchor[]; nudge:number; a:number; b:number; loop:boolean; speed:number; shift:number
-  track:number; useDraft:boolean; view:View; mixer:Mix; draft?:Draft
+  track:number; useDraft:boolean; view:View; mixer:Mix; draft?:Draft; route?:Route // side of a recording without stems
 }
 export type Saved={
   id:string; title:string; artist:string; part:string; tuning:string; opened:number
@@ -22,6 +23,7 @@ const str=(x:unknown):x is string=>typeof x==='string'
 const bool=(x:unknown):x is boolean=>typeof x==='boolean'
 const obj=(x:unknown):x is Record<string,unknown>=>!!x&&typeof x==='object'&&!Array.isArray(x)
 const nums=(x:unknown)=>Array.isArray(x)&&x.every(num)
+const route=(x:unknown)=>x===undefined||['stereo','left','right'].includes(x as string)
 
 function validState(s:unknown):s is SongState{
   if(!obj(s)) return false
@@ -29,7 +31,7 @@ function validState(s:unknown):s is SongState{
   return Array.isArray(anchors)&&anchors.every(p=>Array.isArray(p)&&p.length===2&&nums(p))&&
     [s.nudge,s.a,s.b,s.speed,s.shift,s.track].every(num)&&bool(s.loop)&&bool(s.useDraft)&&
     ['scroll','page','3d'].includes(s.view as string)&&
-    obj(mixer)&&Object.values(mixer).every(c=>obj(c)&&bool(c.muted)&&bool(c.solo)&&num(c.volume))&&
+    obj(mixer)&&Object.values(mixer).every(c=>obj(c)&&bool(c.muted)&&bool(c.solo)&&num(c.volume)&&route(c.route))&&route(s.route)&&
     (draft===undefined||obj(draft)&&['guitar','bass','chords'].includes(draft.kind as string)&&
       Array.isArray(draft.notes)&&Array.isArray(draft.chords)&&nums(draft.beats)&&nums(draft.tuning))
 }

@@ -132,7 +132,7 @@ export class Studio {
       if(st){this.highway.on=st.view==='3d';this.score.page=st.view==='page'}
       this.install({chart,tab,audio,data,mixer:{},title:chart?.score.title?.trim()||filename((tab||audio)!.name),
         artist:chart?.score.artist?.trim()||'',track:st&&st.track<(chart?.parts.length||1)?st.track:track,
-        nudge:st?.nudge||0,anchors:st?.anchors||[],draft:st?.draft,useDraft:!!st?.draft&&st.useDraft,soloGuide:false,id})
+        nudge:st?.nudge||0,anchors:st?.anchors||[],draft:st?.draft,useDraft:!!st?.draft&&st.useDraft,soloGuide:false,id,route:st?.route})
       if(st){
         this.audio.update({speed:st.speed,shift:st.shift,a:st.a,b:Math.min(st.b,this.audio.duration),loop:st.loop})
         this.hooks.seek?.(this)

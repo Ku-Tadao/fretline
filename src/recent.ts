@@ -64,9 +64,9 @@ export async function opened(app:Studio){
 function state(app:Studio,before?:SongState):SongState{
   const s=app.song,a=app.audio,stems=Object.entries(s.mixer)
   return {anchors:s.anchors,nudge:s.nudge,a:a.a,b:a.b,loop:a.loop,speed:a.speed,shift:a.shift,track:s.track,
-    useDraft:s.useDraft,draft:s.draft,view:app.highway.on?'3d':app.score.page?'page':'scroll',
+    useDraft:s.useDraft,draft:s.draft,route:s.route,view:app.highway.on?'3d':app.score.page?'page':'scroll',
     // Stems are not kept, so a reopened song has none until they are separated again: keep their last mix.
-    mixer:stems.length?Object.fromEntries(stems.map(([n,c])=>[n,{muted:c.muted,solo:c.solo,volume:c.volume}])):before?.mixer||{}}
+    mixer:stems.length?Object.fromEntries(stems.map(([n,c])=>[n,{muted:c.muted,solo:c.solo,volume:c.volume,route:c.route}])):before?.mixer||{}}
 }
 let written=''
 function save(app:Studio,now?:number){

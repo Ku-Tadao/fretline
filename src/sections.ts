@@ -24,6 +24,8 @@ export function sections(bars:Bar[],marks:Marks={}):Section[]{
 export const sectionAt=(list:Section[],score:number)=>indexAt(list,score,s=>s.start)
 
 let list:Section[]=[], marks:Marks={}, key='', shown=-2
+/** A bar's section name with this song's edits applied, for the overview strip. */
+export const barSection=(b:Bar)=>(marks[b.no]??b.section).trim()
 const storeKey=(app:Studio)=>'fretline.sections:'+app.song.title+':'+app.song.chart!.score.masterBars.length
 
 function save(app:Studio){
@@ -36,7 +38,7 @@ const barAt=(app:Studio)=>Math.max(0,indexAt(app.bars,app.toScore(app.audio.posi
 export function sectionsRefresh(app:Studio){
   const chart=app.draft?undefined:app.song.chart
   $('sections').hidden=!chart
-  if(!chart){list=[];return}
+  if(!chart){list=[];marks={};key='';return}
   const k=storeKey(app)
   if(k!==key){key=k;try{marks=JSON.parse(localStorage.getItem(k)||'{}')}catch{marks={}}}
   list=sections(app.bars,marks)
@@ -47,6 +49,7 @@ export function sectionsRefresh(app:Studio){
   button('sectionLoop').disabled=!list.length
   shown=-2
   sectionsTick(app)
+  app.overview.render()
 }
 export function sectionsTick(app:Studio){
   if(!list.length) return

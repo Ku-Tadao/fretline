@@ -2,6 +2,7 @@
  * after a scored run, each bar's accuracy. Click seeks; shift-click or drag loops bars. */
 import { clamp,indexAt } from './music'
 import { barHeat } from './scoring'
+import { barSection } from './sections'
 import { $,esc,tell } from './ui'
 import type { Studio } from './studio'
 
@@ -18,6 +19,7 @@ export class Overview {
   private layout=''
   private starts:number[]=[] // bar starts on the recording clock
   private cells:HTMLButtonElement[]=[]
+  private names:string[]=[] // section name where one starts, per bar
   private current=-1
   private anchor=-1
   private drag=-1
@@ -61,8 +63,11 @@ export class Overview {
     bars.addEventListener('keydown',e=>{
       const n=this.cells.length,from=this.cells.indexOf(document.activeElement as HTMLButtonElement)
       if(!n||from<0) return
-      const step=({arrowleft:-1,arrowright:1,pageup:-8,pagedown:8} as Record<string,number>)[e.key.toLowerCase()]
-      const to=e.key==='Home'?0:e.key==='End'?n-1:step?clamp(from+step,0,n-1):-1
+      const k=e.key.toLowerCase(),step=({arrowleft:-1,arrowright:1,pageup:-8,pagedown:8} as Record<string,number>)[k]
+      // Page Up/Down move between section starts, like the global keys; ±8 bars when there are none.
+      const heads=this.names.flatMap((name,i)=>name?[i]:[])
+      const section=!heads.length||!step||Math.abs(step)<8?-1:step<0?heads.findLast(i=>i<from)??0:heads.find(i=>i>from)??n-1
+      const to=e.key==='Home'?0:e.key==='End'?n-1:section>=0?section:step?clamp(from+step,0,n-1):-1
       if(to<0) return
       e.preventDefault();e.stopPropagation()
       this.focusCell(to)
@@ -99,7 +104,7 @@ export class Overview {
   private focusCell(i:number){ this.rove(i);this.cells[i].focus() }
   private label(i:number){
     const b=this.bars[i],acc=this.heat[i]
-    return `Bar ${b.no+1}`+(b.section?`, ${b.section}`:'')+(acc==null?'':`, ${Math.round(acc*100)}% hit`)
+    return `Bar ${b.no+1}`+(barSection(b)?`, ${barSection(b)}`:'')+(acc==null?'':`, ${Math.round(acc*100)}% hit`)
   }
   /** Layout from the bars and the sync map. Cheap when nothing moved. */
   render(){
@@ -111,7 +116,8 @@ export class Overview {
     this.root.hidden=!show
     if(!show){this.cells=[];this.starts=[];this.layout='';return}
     this.starts=this.bars.map(b=>app.toAudio(b.start))
-    const layout=dur+'|'+this.starts.join(',')
+    const names=this.names=this.bars.map(barSection)
+    const layout=dur+'|'+this.starts.join(',')+'|'+names.join('\u0001')
     if(layout===this.layout) return
     this.layout=layout
     const parts:string[]=[],sections:string[]=[]
@@ -119,13 +125,13 @@ export class Overview {
     const close=(until:number)=>{
       if(open<0) return
       const left=clamp(this.starts[open]/dur,0,1)
-      sections.push(`<span style="left:${pct(left)};width:${pct(Math.max(0,Math.min(1,until/dur)-left))}">${esc(this.bars[open].section)}</span>`)
+      sections.push(`<span style="left:${pct(left)};width:${pct(Math.max(0,Math.min(1,until/dur)-left))}">${esc(names[open])}</span>`)
     }
     this.bars.forEach((b,i)=>{
       // A tab can run past a shorter recording: those bars collapse at the edge, still reachable by keyboard.
       const left=clamp(this.starts[i]/dur,0,1),right=clamp(app.toAudio(b.end)/dur,0,1)
-      parts.push(`<button tabindex="-1" data-i="${i}"${b.section?' class="section"':''} style="left:${pct(left)};width:${pct(Math.max(0,right-left))}"></button>`)
-      if(b.section){close(this.starts[i]);open=i}
+      parts.push(`<button tabindex="-1" data-i="${i}"${names[i]?' class="section"':''} style="left:${pct(left)};width:${pct(Math.max(0,right-left))}"></button>`)
+      if(names[i]){close(this.starts[i]);open=i}
     })
     close(Math.min(dur,app.toAudio(this.bars.at(-1)!.end)))
     $('ovSections').innerHTML=sections.join('')
