@@ -7,7 +7,7 @@ import { $ } from './ui'
 const AHEAD=64,STRIP=3
 let cache=new Map<number,Shape|null>(),names:Map<string,string>|null=null,shown=''
 
-export function resetChords(){cache=new Map();names=null;shown=''}
+export function resetChords(){cache=new Map();names=null;shown='\0'} // forces the next strip to redraw or hide
 
 function shapeAt(app:Studio,i:number,strings:number):Shape|null {
   if(cache.has(i)) return cache.get(i)!
