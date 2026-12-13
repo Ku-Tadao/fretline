@@ -111,6 +111,10 @@ export function shell(){
         <span id="tip" hidden></span></div>
       <time id="duration">0:20</time>
     </div>
+    <div id="overview" role="group" aria-label="Song overview, one button per bar" aria-describedby="ovHelp" hidden>
+      <div id="ovSections" aria-hidden="true"></div><div id="ovTrack"><div id="ovBars"></div><div id="ovLoop" hidden></div><div id="ovHead"></div></div>
+      <span id="ovHelp" hidden>Arrow keys, Page Up, Page Down, Home and End move between bars. Enter seeks. Hold Shift while moving to loop bars.</span>
+    </div>
     <div class="transport">
       <div class="controls">${tool('home','home','Start (Home)')}${tool('back','prev','Previous bar (Left)')}${tool('play','play','Play or pause (Space)')}${tool('forward','next','Next bar (Right)')}</div>
       <div class="modules">
@@ -138,9 +142,9 @@ export function shell(){
   </dialog>
   <dialog id="helpDlg"><form method="dialog"><h2>Practising with Fretline</h2><button aria-label="Close">${icon('close')}</button></form>
     <p>Open a tab to hear a synthesized arrangement. Add the matching recording in Mix. Check the alignment in Sync. If you only have audio, start in Draft.</p>
-    <p>Click a beat to seek. Set A and B as you listen, then use Loop to repeat that section. Change the speed without changing the tuning. Pitch moves the recording and expected input in semitones.</p>
+    <p>Click a beat to seek. Set A and B as you listen, then use Loop to repeat that section. The strip under the waveform has one cell per bar: click one to jump there, or drag or Shift-click to loop bars. After a scored run it shows how well each bar went. Change the speed without changing the tuning. Pitch moves the recording and expected input in semitones.</p>
     <p>In 3D Highway, play the frets at the amber line. A hollow 0 is an open string. Linked frets form a chord. Follow each coloured ribbon until it ends. Click a fret to seek. Mirror reverses the lanes. Zoom changes how many seconds you can see ahead.</p>
-    <div class="keys">${[['Play or pause','Space'],['Previous / next bar','←   →'],['Start','Home'],['Set A / B','[   ]'],['Loop','L'],['Slower / faster','−   +'],['Mute','M'],['Open files','Ctrl O'],['Skip wait target','Enter'],['Toggle 3D highway','H'],['Focus / restore tools','F / Esc'],['Previous / next 3D note',',   .']].map(([text,key])=>`<div>${text}<kbd>${key}</kbd></div>`).join('')}</div>
+    <div class="keys">${[['Play or pause','Space'],['Previous / next bar','←   →'],['Start','Home'],['Set A / B','[   ]'],['Loop','L'],['Slower / faster','−   +'],['Mute','M'],['Open files','Ctrl O'],['Skip wait target','Enter'],['Toggle 3D highway','H'],['Focus / restore tools','F / Esc'],['Previous / next 3D note',',   .'],['Loop bars in the overview','Shift ←  →']].map(([text,key])=>`<div>${text}<kbd>${key}</kbd></div>`).join('')}</div>
     <p class="fine">Fretline 0.2 · Runs entirely on this PC<br>Music notation by alphaTab. Time and pitch by Signalsmith Stretch. See the included notices for licences.</p>
   </dialog>`
 }

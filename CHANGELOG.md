@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Added a song overview strip under the waveform: one cell per bar, laid out on the recording clock, with section names, the A–B loop, the playhead and the current bar. Click a bar to seek; drag or Shift-click to loop bars. It is one Tab stop: arrow keys, Page Up/Down, Home and End move between bars, Enter seeks, and Shift loops. Each bar has a screen-reader label with its number, section and accuracy.
+- After a scored run, the overview colours each bar by accuracy. A loop pass or a later run replaces only the bars it judged. The map clears when you change song or part.
+
 ## 0.2.0 (3D highway)
 
 - Added a perspective note highway alongside Scroll and Page. It uses the existing transport, per-string fret positions, sync anchors and practice judgements. Audio-only, percussion and non-fretted parts keep their usual views.

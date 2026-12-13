@@ -4,6 +4,7 @@ import { clock,clamp,loadTab,mapTime,indexAt,pitchName,targets,synthesize,type B
   type Anchor,type Stereo,type Target } from './music'
 import { Engraving } from './notation'
 import { Highway } from './highway'
+import { Overview } from './overview'
 import { $,active,button,dialog,drawWave,esc,hoverWave,icon,input,problem,select,set,tell,tool } from './ui'
 
 export type Song={
@@ -33,6 +34,7 @@ export class Studio {
   audio=new Transport()
   score=new Engraving($('score'))
   highway=new Highway(this)
+  overview=new Overview(this)
   song!:Song
   bars:Bar[]=[]
   events:Target[]=[]
@@ -202,6 +204,7 @@ export class Studio {
     this.highway.invalidate()
     drawWave(this.waveData,this.audio.duration,this.bars.map(b=>this.toAudio(b.start)),
       this.draft?[]:this.song.anchors.map(a=>a[1]+this.song.nudge))
+    this.overview.render()
   }
   panel(panel:Panel=this.selected) {
     this.selected=panel
@@ -264,6 +267,7 @@ export class Studio {
     loop.hidden=!a.loop
     loop.style.left=100*a.a/a.duration+'%'
     loop.style.width=100*(a.b-a.a)/a.duration+'%'
+    this.overview.paintLoop()
     button('slower').disabled=a.speed<=0.5
     button('faster').disabled=a.speed>=1.5
     button('up').disabled=a.shift>=12
@@ -313,6 +317,7 @@ export class Studio {
     if(!this.highway.on&&this.song.chart&&!this.draft) this.score.locate(s,follow||a.playing)
     const i=Math.max(0,indexAt(this.bars,s,b=>b.start))
     const b=this.bars[i]
+    this.overview.paint(t,i)
     if(b){
       if(i!==this.barIndex){
         this.barIndex=i;this.beat=-1

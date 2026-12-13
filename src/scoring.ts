@@ -129,3 +129,11 @@ export class WaitCursor {
   }
   consume(){ this.next++ }
 }
+
+/** Accuracy per bar for the song overview: null where nothing was judged.
+ * A newer run replaces only the bars it judged, so looping one phrase keeps the rest of the map. */
+export function barHeat(prev:readonly (number|null)[],judged:{bar:number;total:number;hit:number}[],count:number){
+  const out=Array.from({length:count},(_,i)=>prev[i]??null)
+  for(const b of judged) if(b.bar>=0&&b.bar<count&&b.total>0) out[b.bar]=b.hit/b.total
+  return out
+}
