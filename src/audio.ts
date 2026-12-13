@@ -1,9 +1,15 @@
 import { RATE, MAX_SECONDS, clamp, type Stereo } from './music'
 
-export type Channel = {data:Stereo; muted:boolean; solo:boolean; volume:number}
+/** Which side of a recording or stem is heard. Left and Right play that side as mono to both ears. */
+export type Route = 'stereo'|'left'|'right'
+export type Channel = {data:Stereo; muted:boolean; solo:boolean; volume:number; route?:Route}
 export type Mixer = Record<string,Channel>
-export function channels(stems:Record<string,Stereo>):Mixer {
-  return Object.fromEntries(Object.entries(stems).map(([name,data])=>[name,{data,muted:false,solo:false,volume:1}]))
+export function channels(stems:Record<string,Stereo>, route:Route='stereo'):Mixer {
+  return Object.fromEntries(Object.entries(stems).map(([name,data])=>[name,{data,muted:false,solo:false,volume:1,route}]))
+}
+/** Route without copying: both sides share the chosen channel's samples. */
+export function routed(data:Stereo, route:Route='stereo'):Stereo {
+  return route==='left'?[data[0],data[0]]:route==='right'?[data[1],data[1]]:data
 }
 export function mix(mixer:Mixer):Stereo {
   const list=Object.values(mixer)
@@ -13,8 +19,9 @@ export function mix(mixer:Mixer):Stereo {
   const solo=list.some(c=>c.solo)
   for(const c of list) {
     if(solo?!c.solo:c.muted) continue
+    const data=routed(c.data,c.route)
     for(let k=0;k<2;k++) {
-      const dst=out[k], src=c.data[k]
+      const dst=out[k], src=data[k]
       if(src.length!==frames) throw Error('Stem lengths do not match.')
       for(let i=0;i<frames;i++) dst[i]+=src[i]*c.volume
     }

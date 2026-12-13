@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Added left and right channel playback to Mix. The recording, or each stem, plays in stereo (**LR**) or as its left (**L**) or right (**R**) side in both ears. It works with speed and pitch. Drafts and auto-align use the chosen side; the Draft **From** list names it, and stems made after separation keep the recording's side.
+
 ## 0.2.0 (3D highway)
 
 - Added a perspective note highway alongside Scroll and Page. It uses the existing transport, per-string fret positions, sync anchors and practice judgements. Audio-only, percussion and non-fretted parts keep their usual views.

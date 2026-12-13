@@ -1,4 +1,4 @@
-import { Transport,channels,mix,peaks,type Mixer } from './audio'
+import { Transport,channels,mix,peaks,routed,type Mixer,type Route } from './audio'
 import { demoChart,demoStems } from './demo'
 import { clock,clamp,loadTab,mapTime,indexAt,pitchName,targets,synthesize,type Bar,type Chart,type Draft,
   type Anchor,type Stereo,type Target } from './music'
@@ -9,6 +9,8 @@ import { $,active,button,dialog,drawWave,esc,hoverWave,icon,input,problem,select
 export type Song={
   chart?:Chart; title:string; artist:string; tab?:File; audio?:File; demo?:boolean; study?:boolean; data:Stereo; mixer:Mixer;
   track:number; soloGuide:boolean; anchors:Anchor[]; nudge:number; draft?:Draft; useDraft:boolean; id?:string
+  /** Side of the recording heard and analyzed while it has no stems. Stems carry their own. */
+  route?:Route
 }
 export type Panel='mix'|'sync'|'input'|'draft'
 export type Hooks={
@@ -28,6 +30,9 @@ const filename=(s:string)=>s.replace(/\.[^.]+$/,'')
 const colors=['#ffb648','#ff8a6b','#7cc0ff','#f291c4','#b9a2ff','#8be3b5']
 const tabExt=/\.(?:gp[34578x]?|musicxml|mxl|xml)$/i
 const audioExt=/\.(?:mp3|wav|flac|ogg|m4a|aac|webm|opus)$/i
+const routes:[Route,string,string][]=[['left','L','Left channel only'],['stereo','LR','Stereo'],['right','R','Right channel only']]
+const routeButtons=(id:string,route:Route='stereo',name:string)=>`<div class="segmented" role="group" aria-label="${name} channel">${routes.map(([r,label,title])=>
+  `<button id="${id}-${r}" aria-pressed="${r===route}" title="${title}" aria-label="${name}: ${title}">${label}</button>`).join('')}</div>`
 
 export class Studio {
   audio=new Transport()
@@ -95,7 +100,7 @@ export class Studio {
     this.song=next
     this.selected=next.chart||next.draft?'mix':'draft'
     this.audio.update({speed:1,shift:0})
-    this.audio.setAudio(Object.keys(next.mixer).length?mix(next.mixer):next.data)
+    this.audio.setAudio(this.heard())
     this.waveData=peaks(next.data)
     this.refresh()
   }
@@ -136,11 +141,15 @@ export class Studio {
     this.waveData=peaks(data)
     this.refresh()
   }
+  /** What the transport plays: the stem mix, or the recording on its chosen side. */
+  heard(){
+    const s=this.song
+    return Object.keys(s.mixer).length?mix(s.mixer):routed(s.data,s.route)
+  }
   async remix(){
     const n=++this.mixing
     const running=this.audio.playing
-    const data=mix(this.song.mixer)
-    this.audio.setAudio(data,true)
+    this.audio.setAudio(this.heard(),true)
     if(running&&n===this.mixing) await this.play()
   }
   async switchTrack(value:string){
@@ -218,9 +227,12 @@ export class Studio {
       ${entries.map(([name,c],i)=>`<div class="channel" style="--tone:${colors[i%colors.length]}">
         <div class="row"><i></i><b>${esc(name)}</b><button id="m${i}" aria-label="Mute ${esc(name)}" title="Mute ${esc(name)}" aria-pressed="${c.muted}">M</button>
           <button id="s${i}" class="solo" aria-label="Solo ${esc(name)}" title="Solo ${esc(name)}" aria-pressed="${c.solo}">S</button></div>
+        ${routeButtons('r'+i,c.route,esc(name))}
         <div class="row"><input class="grow" type="range" min="0" max="120" id="v${i}" value="${Math.round(c.volume*100)}" aria-label="${esc(name)} volume">
           <small id="vol${i}">${Math.round(c.volume*100)}%</small></div></div>`).join('')}
-      ${studio?'<small>M mutes a part. S plays it solo. You can solo several parts together.</small>':''}
+      ${studio?'<small>M mutes a part. S plays it solo. You can solo several parts together. L or R plays one side of a part, handy when a guitar is panned hard.</small>':''}
+      ${s.audio&&!studio?`<div class="stack"><h3>Channel</h3>${routeButtons('rec',s.route,'Recording')}
+        <small>Play only the left or right side, in both ears. Many recordings pan the guitars hard. Drafts and auto-align use the same side.</small></div>`:''}
       ${s.demo?`<hr><div class="stack">
         ${s.draft?'':`<button id="study">${icon('track')}${s.study?'Back to Copper Coast':'Try chord study'}</button>`}
         <h3>Play your own song</h3><p>Open a Guitar Pro or MusicXML tab, a recording, or both together.</p><button id="own">${icon('open')} Choose files</button></div>`:
@@ -240,10 +252,12 @@ export class Studio {
       if(!s.audio) $('soloGuide').onclick=()=>void this.renderGuide(!s.soloGuide)
       else if(!studio) $('separate').onclick=()=>this.hooks.split?.(this)
     }
+    const bindRoute=(id:string,set:(r:Route)=>void)=>{for(const [r] of routes) $(id+'-'+r).onclick=()=>{set(r);this.mixerPanel();void this.remix().catch(problem)}}
+    if(s.audio&&!studio) bindRoute('rec',r=>s.route=r)
     if(!studio) return
     const changed=()=>{this.mixerPanel(); void this.remix().catch(problem)}
     $('resetMix').onclick=()=>{
-      entries.forEach(([,c])=>{c.solo=false;c.muted=false;c.volume=1})
+      entries.forEach(([,c])=>{c.solo=false;c.muted=false;c.volume=1;c.route='stereo'})
       changed()
     }
     entries.forEach(([,c],i)=>{
@@ -251,6 +265,7 @@ export class Studio {
       $('s'+i).onclick=()=>{c.solo=!c.solo;if(c.solo)c.muted=false;changed()}
       input('v'+i).oninput=()=>set('vol'+i,input('v'+i).value+'%')
       input('v'+i).onchange=()=>{c.volume=+input('v'+i).value/100;void this.remix().catch(problem)}
+      bindRoute('r'+i,r=>c.route=r)
     })
   }
   updateControls(){
