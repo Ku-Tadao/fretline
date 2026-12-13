@@ -3,6 +3,7 @@ import { pitchName,clamp } from './music'
 import { Scorer,WaitCursor,matches,type Judgement } from './scoring'
 import { $,button,esc,icon,input,problem,select,set,tell } from './ui'
 import type { Studio } from './studio'
+import { beginTake,endTake,noteInput,stopTake,takeListening,takeRecording,takesPanel } from './takes-ui'
 
 type Device={id:number;name:string;driver:string;channels:number;rate:number;latency:number}
 type Mode='off'|'wait'|'score'
@@ -28,6 +29,11 @@ const state={
   streak:0,best:0,points:0,
   recent:[] as {at:number;e:InputEvent}[],
   calibrating:undefined as {clicks:number[];hits:number[]}|undefined,
+}
+/** Accuracy of the current score run, for a take. */
+function accuracy(){
+  const s=state.mode==='score'?state.scorer?.stats():undefined
+  return s?.total?s.accuracy:null
 }
 const icons:Record<Judgement,string>={perfect:'Perfect',good:'Good',miss:'Miss'}
 const EARLY_MS=250
@@ -160,6 +166,7 @@ function strikeTime(app:Studio,e:InputEvent,age:number){
 
 function onInput(app:Studio,e:InputEvent){
   state.last=e
+  if(app.audio.playing) noteInput(app,e,strikeTime(app,e,0),accuracy)
   const clock=performance.now()
   if(e.onset!==null) state.lastOnset=clock
   // Recent readings shortly after an attack, so a note played just before the wait counts.
@@ -233,6 +240,7 @@ function consumeWait(){
 }
 
 function reset(app:Studio,position=app.audio.position){
+  if(takeRecording()) void endTake(app,accuracy()) // a seek, loop turn or mode change ends the pass
   marks.length=0
   const a=app.audio
   forgetAttack()
@@ -361,9 +369,12 @@ export function inputPanel(app:Studio){
       <h3>Latency offset</h3>
       <div class="row"><input class="grow" type="range" id="offset" min="-100" max="400" step="1" value="${Math.round(state.offset*1000)}" aria-label="Latency offset in milliseconds"><b id="offsetVal">${Math.round(state.offset*1000)} ms</b></div>
       <button id="calibrate" ${state.connected?'':'disabled'}>Calibrate with clicks</button>
-    </div>`
+    </div>
+    <div id="takesBox"></div>`
+  const takes=()=>takesPanel(app,state.mode==='wait'?'wait':state.connected?'live':!state.running&&select('inSource').value==='file'?'file':'off')
   const detail=()=>{
     const v=select('inSource').value
+    if($('takesBox')?.childElementCount) takes()
     localStorage.setItem('fretline.device',v)
     const d=state.devices.find(x=>String(x.id)===v)
     if(v==='file') $('inDetail').innerHTML=`<button id="pickPlay" class="full">${icon('open')} ${state.file?esc(state.file.name):'Choose recording'}</button><small>Plays this file into the scorer as if it were your instrument, starting with the song.</small><input type="file" id="playFile" accept="audio/*" hidden>`
@@ -399,6 +410,7 @@ export function inputPanel(app:Studio){
     set('offsetVal',Math.round(state.offset*1000)+' ms')
   }
   $('calibrate').onclick=()=>void calibrate(app)
+  takes()
   meter()
   return true
 }
@@ -406,7 +418,7 @@ export function inputPanel(app:Studio){
 export const liveHooks={
   tick(app:Studio,time:number){
     const a=app.audio
-    if(!state.connected||!a.playing) return
+    if(!state.connected||!a.playing||takeListening()) return
     if(state.mode==='wait'&&state.waiting<0){
       const wrapped=a.loop&&state.turn!==a.loopTurn
       // An entire render frame can be lost at B. Honour outstanding notes
@@ -444,9 +456,14 @@ export const liveHooks={
     if(state.mode==='score'||(state.mode==='wait'&&a.playbackStart!==a.position)) reset(app,a.playbackStart)
     state.turn=0 // Transport.play establishes a new unwrapped clock.
     state.ran=!!state.connected
+    if(state.connected&&state.mode!=='wait') beginTake(app,state.connected.sampleRate)
     $('results').hidden=true
   },
-  pause:summary,
+  pause(app:Studio){
+    stopTake(app)
+    summary(app)
+    if(takeRecording()) void endTake(app,accuracy())
+  },
   seek(app:Studio,position?:number){reset(app,position)},
   trainingBlocked:()=>state.mode==='wait',
   key(app:Studio,key:string){

@@ -18,6 +18,9 @@
 - Fretline now remembers each song between sessions: sync points, A–B loop, speed, pitch, selected part, view (Scroll, Page or 3D), stem mix and an edited draft. Songs are recognised by a SHA-256 of their files' contents and names, so renaming a folder or moving a file keeps the settings. Settings use a versioned format; unreadable or older data is ignored.
 - Added **Recent songs** on the start panel and in Open files: the last 12 songs with part, tuning and when they were last opened. One click reopens a song; a moved or deleted recording gets a clear message. Forget one song or clear the list.
 - Only the tab and a file reference to the recording are stored, never audio or stems.
+- Added takes. With an input running, **Record** in the Input panel captures your instrument for one pass of the song or an A–B loop, lined up with the song by the latency offset. The input worker writes the raw signal it already captures to a temporary ring file, so no second device is opened.
+- Each take keeps its time range, date, speed and score accuracy. Play it alone or with the song and stems through a balance slider, export it as WAV, or delete it. Takes are stored in the app data folder, capped at 1 GB; the oldest go first.
+- Added tests for the take store and for take timing against the scorer, and a desktop test that records, plays, exports and deletes takes using the recorded guitar fixture.
 
 ## 0.2.0 (3D highway)
 

@@ -84,6 +84,8 @@ export class Transport {
     const elapsed=Math.max(0,this.ctx.currentTime-this.startAt)*this.speed
     return Math.max(0,Math.floor((this.origin+elapsed-this.a)/(this.b-this.a)))
   }
+  /** Context time at which `origin` is heard; lets other sources start in step with a play(). */
+  get started(){ return this.startAt }
   get reachedStop(){
     return this.stopAt!==null&&this.playing&&this.ctx!.currentTime>=this.startAt+(this.stopAt-this.origin)/this.speed
   }
