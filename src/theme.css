@@ -117,6 +117,11 @@ h1,.sub span,.filebox small{white-space:nowrap;overflow:hidden;text-overflow:ell
 .dots{gap:6px}
 .dots i{width:8px;height:8px;border-radius:50%;background:#ffffff1f;transition:background .1s,box-shadow .1s}
 .dots i.current{background:var(--amber)}
+#sections{display:flex;align-items:center;gap:4px}
+#sections select{max-width:190px;padding:3px 8px;font-size:12.5px}
+#sections button{padding:4px 6px;min-height:26px;border-radius:7px}
+#sections button svg{width:15px;height:15px}
+#sectionName{width:100%;margin-bottom:14px}
 #next{font-variant-numeric:tabular-nums;white-space:pre}
 #empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:26px;color:var(--muted)}
 #empty b{font-size:24px;color:var(--text)}

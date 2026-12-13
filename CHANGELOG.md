@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Added section navigation. A list next to the bar number shows the Guitar Pro section markers once per pass through repeats. Pick one or press **Page Up / Page Down** to jump. **Loop this section** sets A and B to that section in the recording, respecting sync points. Add, rename or remove sections at the current bar, also in songs without markers. Fretline saves them locally per song.
+
 ## 0.2.0 (3D highway)
 
 - Added a perspective note highway alongside Scroll and Page. It uses the existing transport, per-string fret positions, sync anchors and practice judgements. Audio-only, percussion and non-fretted parts keep their usual views.

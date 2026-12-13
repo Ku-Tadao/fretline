@@ -96,7 +96,7 @@ export function shell(){
       </div>
       <div id="board" hidden></div>
       <div class="readout">
-        <span id="bar"></span><div class="dots" id="pulse"></div><span class="spacer"></span><span id="next"></span><span id="wayCue"></span>
+        <span id="bar"></span><div class="sections" id="sections" hidden><select id="section" aria-label="Jump to section (Page Up / Page Down)" title="Jump to section (Page Up / Page Down)"></select>${tool('sectionLoop','loop','Loop this section')}${tool('sectionEdit','draft','Add, rename or remove a section at this bar')}</div><div class="dots" id="pulse"></div><span class="spacer"></span><span id="next"></span><span id="wayCue"></span>
       </div>
     </section>
     <aside id="tools">
@@ -138,10 +138,15 @@ export function shell(){
   </dialog>
   <dialog id="helpDlg"><form method="dialog"><h2>Practising with Fretline</h2><button aria-label="Close">${icon('close')}</button></form>
     <p>Open a tab to hear a synthesized arrangement. Add the matching recording in Mix. Check the alignment in Sync. If you only have audio, start in Draft.</p>
-    <p>Click a beat to seek. Set A and B as you listen, then use Loop to repeat that section. Change the speed without changing the tuning. Pitch moves the recording and expected input in semitones.</p>
+    <p>Click a beat to seek. Set A and B as you listen, then use Loop to repeat that section. Pick a section by the bar number to jump to it, or loop it. Add your own sections, or rename the file's, at the current bar. Change the speed without changing the tuning. Pitch moves the recording and expected input in semitones.</p>
     <p>In 3D Highway, play the frets at the amber line. A hollow 0 is an open string. Linked frets form a chord. Follow each coloured ribbon until it ends. Click a fret to seek. Mirror reverses the lanes. Zoom changes how many seconds you can see ahead.</p>
-    <div class="keys">${[['Play or pause','Space'],['Previous / next bar','←   →'],['Start','Home'],['Set A / B','[   ]'],['Loop','L'],['Slower / faster','−   +'],['Mute','M'],['Open files','Ctrl O'],['Skip wait target','Enter'],['Toggle 3D highway','H'],['Focus / restore tools','F / Esc'],['Previous / next 3D note',',   .']].map(([text,key])=>`<div>${text}<kbd>${key}</kbd></div>`).join('')}</div>
+    <div class="keys">${[['Play or pause','Space'],['Previous / next bar','←   →'],['Start','Home'],['Set A / B','[   ]'],['Loop','L'],['Previous / next section','PgUp   PgDn'],['Slower / faster','−   +'],['Mute','M'],['Open files','Ctrl O'],['Skip wait target','Enter'],['Toggle 3D highway','H'],['Focus / restore tools','F / Esc'],['Previous / next 3D note',',   .']].map(([text,key])=>`<div>${text}<kbd>${key}</kbd></div>`).join('')}</div>
     <p class="fine">Fretline 0.2 · Runs entirely on this PC<br>Music notation by alphaTab. Time and pitch by Signalsmith Stretch. See the included notices for licences.</p>
+  </dialog>
+  <dialog id="sectionDlg"><form method="dialog"><h2>Section at <span id="sectionAt"></span></h2><button aria-label="Close">${icon('close')}</button></form>
+    <p>Name the section that starts at this bar. Fretline keeps your sections for this song on this PC.</p>
+    <input id="sectionName" maxlength="40" aria-label="Section name" placeholder="Chorus">
+    <div class="row"><button id="sectionRemove">${icon('trash')}Remove</button><span class="spacer"></span><button class="primary" id="sectionSave">Save</button></div>
   </dialog>`
 }
 export function drawWave(data:Float32Array, duration:number, bars:number[],pins:number[]) {

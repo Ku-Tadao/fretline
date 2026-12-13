@@ -19,7 +19,7 @@ Press **Space** to play *Copper Coast*. For chords, click **Mix → Try chord st
 ## What it does
 
 - **Play along with tabs you have.** Opens Guitar Pro (GP3–GP8, GPX) and MusicXML files. The tab scrolls in time with your recording, lined up automatically, with manual sync points when the alignment needs help. Horizontal scroll or page view, any track. A fretboard under the tab shows where the current note and the next one sit.
-- **Practise slowly.** Speed from 50% to 150% without changing pitch, shift pitch by semitones (handy for songs in a different tuning), loop any section.
+- **Practise slowly.** Speed from 50% to 150% without changing pitch, shift pitch by semitones (handy for songs in a different tuning), loop any section. Jump between the song's sections (Verse, Chorus, Solo) from the tab's section markers, or mark your own.
 - **Split the song into stems.** Drums, bass, guitar, vocals, piano and the rest, separated on your GPU. Mute the guitar and play it yourself, or solo the bass to hear it clearly.
 - **No tab? Make a draft.** Fretline turns a bass line into tab, a single-note guitar part into tab, or a strummed song into a chord chart. Then fix it in the built-in editor and export it as MusicXML.
 - **Plug in and play.** Use an ASIO audio interface, a Rocksmith cable or other USB guitar cable, or a microphone. Wait mode stops the song at each note until you play it. Score mode rates each note as perfect, good or missed.
@@ -53,6 +53,7 @@ To uninstall, delete the folder.
 
 1. Click **Open files**. Pick a tab, a recording, or both, then **Open song**. **Try the demo** plays a short built-in song.
 2. Press Space to play. Use **Speed**, **Pitch** and **Loop section** (set A and B while listening) at the bottom.
+   Next to the bar number, pick a section to jump to it, or press **Page Up / Page Down** for the previous / next one. The loop button beside it sets A and B to the current section, following your sync points. Songs without section markers start with none: the pencil adds, renames or removes a section at the current bar, saved for that song on this PC.
 3. The panels on the right:
    - **Mix:** separate stems, then mute or solo each one.
    - **Sync:** check that the tab lines up with the recording. Add a sync point at any bar if it drifts.

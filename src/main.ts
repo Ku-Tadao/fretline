@@ -6,6 +6,7 @@ import { autoSync,split,syncPanel } from './analysis'
 import { draftKey,draftPanel,draftRefresh,draftTick,setupDraftView } from './draft'
 import { boardRefresh,boardTick } from './fretboard'
 import { inputPanel,liveHooks } from './live'
+import { sectionKey,sectionsRefresh,sectionsTick,setupSections } from './sections'
 
 shell()
 window.addEventListener('unhandledrejection',e=>problem(e.reason))
@@ -16,20 +17,22 @@ const app=new Studio({
     if(p==='input') return inputPanel(app)
     return false
   },
-  refresh(app){draftRefresh(app);boardRefresh(app)},
+  refresh(app){draftRefresh(app);boardRefresh(app);sectionsRefresh(app)},
   tick(app,time,follow){
     if(!app.highway.on){draftTick(app,time,follow);boardTick(app,time)}
     liveHooks.tick(app,time)
+    sectionsTick(app)
   },
   async play(app){liveHooks.play(app);return false},
   seek:app=>liveHooks.seek(app),
   change:app=>liveHooks.seek(app),
   pause:app=>liveHooks.pause(app),
-  key:(app,k)=>liveHooks.key(app,k)||(!app.highway.on&&draftKey(app,k)),
+  key:(app,k)=>liveHooks.key(app,k)||sectionKey(app,k)||(!app.highway.on&&draftKey(app,k)),
   match:autoSync,
   split
 })
 setupDraftView(app)
+setupSections(app)
 // Custom title bar: the header is the drag region, these are the window buttons.
 if('__TAURI_INTERNALS__' in window){
   const win=getCurrentWindow()
