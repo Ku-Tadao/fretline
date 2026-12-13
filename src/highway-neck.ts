@@ -1,6 +1,6 @@
 import { clamp, pitchName, type Pluck } from './music'
 import { fretMid, fretX, inlay, type NeckCamera, type visible, type visibleHands } from './highway-model'
-import { disc, figures, line, path, stringColor, type Pen } from './highway-scene'
+import { disc, figures, gradient, line, path, stringColor, type Pen } from './highway-scene'
 import { mark, type NoteBox } from './highway-paint'
 import type { PracticeMark } from './live'
 
@@ -99,7 +99,7 @@ function preview(c:Pen,g:NeckCamera,frame:Frame){
     c.globalAlpha=k?.3:.6
     for(const {p} of a.notes){
       const y=b.y(g.row(p.string)),ink=stringColor(p.string)
-      if(p.fret===0){line(c,ink,4,b.x(fretX(g.view.lo)),y,b.x(fretX(g.view.hi)),y);continue}
+      if(p.fret===0){c.setLineDash([6,5]);line(c,ink,2,b.x(fretX(g.view.lo)),y,b.x(fretX(g.view.hi)),y);c.setLineDash([]);continue}
       const {hw,hh}=size(g,p.fret,1)
       c.strokeStyle=ink;c.lineWidth=2.5;c.setLineDash([5,3])
       c.beginPath();c.roundRect(b.x(fretMid(p.fret))-hw,y-hh,hw*2,hh*2,hh*.5);c.stroke()
@@ -116,8 +116,10 @@ function gem(c:Pen,x:number,y:number,hw:number,hh:number,p:Pluck,on:boolean){
     if(p.harmonic){c.moveTo(x,y-hh*1.25);c.lineTo(x+hw,y);c.lineTo(x,y+hh*1.25);c.lineTo(x-hw,y);c.closePath()}
     else c.roundRect(x-hw,y-hh,hw*2,hh*2,hh*.45)
   }
-  c.save();c.translate(0,hh*.3);shape();c.fillStyle='#02050ccc';c.fill();c.restore()
-  shape();c.fillStyle=ink;c.fill()
+  // Same build as the Lanes tiles: a dark lip, a tinted edge, then a lit face.
+  c.save();c.translate(0,hh*.36);shape();c.fillStyle='#020613db';c.fill();c.restore()
+  c.save();c.translate(0,hh*.2);shape();c.fillStyle=ink+'96';c.fill();c.restore()
+  shape();c.fillStyle=gradient(c,y-hh,hh*2,'#fff8ee',ink,ink);c.fill()
   c.strokeStyle=on?'#fff5cd':'#090d1c';c.lineWidth=on?2.4:1.3;c.stroke()
   if(on){c.strokeStyle='#ffbc59aa';c.lineWidth=1.6;c.beginPath();c.roundRect(x-hw-5,y-hh-5,hw*2+10,hh*2+10,hh*.6);c.stroke()}
   c.font=figures(clamp(hh*1.3,9,24));c.textAlign='center';c.textBaseline='middle'
@@ -158,9 +160,9 @@ function notes(c:Pen,g:NeckCamera,frame:Frame,span:number,boxes:NoteBox[]){
         const m=(l+r)/2
         if(end>Math.max(0,dt)+.05)path(c,ink+'60',row.x(m)-6*row.scale,y,row.x(m)+6*row.scale,y,tail.x(m)+6*tail.scale,tail.y(h),tail.x(m)-6*tail.scale,tail.y(h))
         caps.push(()=>{
-          line(c,'#02050cbb',9*row.scale+3,row.x(l),y+2,row.x(r),y+2)
-          line(c,ink,7*row.scale+2,row.x(l),y,row.x(r),y)
-          if(now)line(c,'#fff5cd',1.6,row.x(l),y-5*row.scale-2,row.x(r),y-5*row.scale-2)
+          // A slim bar: three open strings in a chord must not bury the board.
+          line(c,'#02050cbb',4*row.scale+3,row.x(l),y+1.5,row.x(r),y+1.5)
+          line(c,now?'#fff5cd':ink,3*row.scale+1.5,row.x(l),y,row.x(r),y)
           const x=row.x((l+r)/2),hh=Math.min(g.rowHeight*.44,15)*Math.pow(row.scale,.7)
           disc(c,'#101825',x,y,hh*1.05)
           c.font=figures(clamp(hh*1.3,9,22));c.textAlign='center';c.textBaseline='middle'

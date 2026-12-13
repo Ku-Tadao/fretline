@@ -53,18 +53,16 @@ export function boardRefresh(app:Studio){
     <select id="scaleRoot" aria-label="Scale root">${ROOTS.map((r,i)=>opt(i,r,i===scale.root)).join('')}</select>
     <select id="scaleName">${opt('','Off',!scale.name)}${Object.keys(SCALES).map(n=>opt(n,n,n===scale.name)).join('')}</select>
     <select id="scaleLabels" aria-label="Scale labels">${opt('notes','Note names',scale.labels==='notes')}${opt('intervals','Intervals',scale.labels==='intervals')}${opt('none','No labels',scale.labels==='none')}</select>
-    <button id="scaleGuess" title="Guess a key from this part's notes">Guess key</button><span id="scaleHint"></span></div>
+    <button id="scaleGuess" title="Guess a key from this part's notes">Guess key</button><span id="scaleHint"></span><span class="spacer"></span>
+    <button id="boardLefty" title="Flip the neck so the nut is on the right">Left-handed</button>
+    <button id="lowTop" title="Put the lowest string on top, as you see it looking down at the neck">Low on top</button></div>
     <div class="neck">
     ${each.map(s=>`<span class="open" style="top:${row(s,strings,lowTop)}%">${pitchName(tuning[strings-s],false)}</span>`).join('')}
     ${marks.map(n=>`<i class="inlay ${n===12?'double':''}" style="left:${x(n)}%"></i><small style="left:${x(n)}%">${n}</small>`).join('')}
     ${Array.from({length:FRETS},(_,n)=>`<i class="wire" style="left:${across(fretAt(n+1),lefty)}%"></i>`).join('')}
     ${each.map(s=>`<i class="wound" style="top:${row(s,strings,lowTop)}%;height:${(1+(s-1)*0.4).toFixed(1)}px"></i>`).join('')}
     ${capo?`<i class="capo" style="left:${x(capo)}%" title="Capo ${capo}"></i>`:''}
-    <div id="boardScale"></div><div id="boardDots"></div></div><div id="chordBox" hidden></div>
-    <div class="boardopts">
-      <button id="boardLefty" title="Flip the neck so the nut is on the right">Left-handed</button>
-      <button id="lowTop" title="Put the lowest string on top, as you see it looking down at the neck">Low on top</button>
-    </div>`
+    <div id="boardScale"></div><div id="boardDots"></div></div><div id="chordBox" hidden></div>`
   active('boardLefty',lefty);active('lowTop',lowTop)
   const flip=(id:string,keyName:string,get:()=>boolean,set:(v:boolean)=>void)=>{
     button(id).onclick=()=>{set(!get());localStorage.setItem(keyName,get()?'on':'off');boardRefresh(app)}
@@ -90,16 +88,19 @@ export function boardRefresh(app:Studio){
 
 // Every fret whose sounding pitch (tuning + fret + pitch shift) is in the scale. Frets behind the capo stay empty.
 function drawScale(app:Studio){
-  const shift=app.audio.shift,key=[built,shift,scale.root,scale.name,scale.labels].join('|')
+  const width=$('boardScale').clientWidth
+  const shift=app.audio.shift,key=[built,shift,scale.root,scale.name,scale.labels,width].join('|')
   if(key===drawn) return
   drawn=key
+  // Past the point where neighbouring frets are closer than a labelled dot, dots go small and bare.
+  const tight=(n:number)=>n>0&&(fretAt(n)-fretAt(n-1))/100*width<19
   const set=pitchSet(scale.root,scale.name),names=degrees(scale.name)
   let html=''
   if(set.size) for(let s=1;s<=strings;s++) for(let n=capo;n<=FRETS;n++){
     const pitch=tuning[strings-s]+n+shift,pc=((pitch%12)+12)%12
     if(!set.has(pc)) continue
     const label=scale.labels==='notes'?pitchName(pitch,false):scale.labels==='intervals'?names.get((pc-scale.root+12)%12):''
-    html+=`<b class="${pc===scale.root?'root':''}" style="top:${row(s,strings,lowTop)}%;left:${n?across(middle(n),lefty)+'%':lefty?'calc(100% + 18px)':'-18px'}">${label}</b>`
+    html+=`<b class="${pc===scale.root?'root':''}${tight(n)?' tight':''}" style="top:${row(s,strings,lowTop)}%;left:${n?across(middle(n),lefty)+'%':lefty?'calc(100% + 18px)':'-18px'}">${tight(n)?'':label}</b>`
   }
   $('boardScale').innerHTML=html
 }

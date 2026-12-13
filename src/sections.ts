@@ -45,8 +45,9 @@ export function sectionsRefresh(app:Studio){
   const pick=select('section')
   pick.innerHTML=list.length?list.map((s,i)=>`<option value="${i}">${esc(s.name)} · bar ${app.bars[s.first].no+1}</option>`).join('')
     :'<option value="-1">No sections</option>'
-  pick.disabled=!list.length
-  button('sectionLoop').disabled=!list.length
+  // With no sections yet, the row is just one labelled button to add the first.
+  pick.hidden=button('sectionLoop').hidden=!list.length
+  button('sectionEdit').classList.toggle('labelled',!list.length)
   shown=-2
   sectionsTick(app)
   app.overview.render()

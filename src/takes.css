@@ -6,6 +6,7 @@
 .take{display:flex;align-items:center;gap:6px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
 .take .grow{display:flex;flex-direction:column;min-width:0}
 .take b{font-size:12.5px}
-.take small{font-family:var(--panel-font)}
+.take small{font-family:var(--panel-font);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#panel #clearTakes{border-color:transparent;background:none;color:var(--muted)}
 #panel .take button{padding:5px;width:30px;height:30px;justify-content:center}
 .take svg{width:15px;height:15px}

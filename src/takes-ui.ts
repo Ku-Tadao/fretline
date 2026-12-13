@@ -167,7 +167,7 @@ export function takesPanel(app:Studio,status:'live'|'file'|'wait'|'off'){
     const holder=$('takeList')
     holder.innerHTML=(saving?'<small>Saving take…</small>':'')+(list.length?list.map(t=>`<div class="take" data-id="${esc(t.id)}">
         <div class="grow"><b>${esc(new Date(t.date).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'}))}</b>
-        <small>${clock(t.start)}–${clock(t.end)} · ${percent(t.speed)} speed${t.accuracy==null?'':` · ${percent(t.accuracy)} accuracy`}</small></div>
+        <small>${clock(t.start)}–${clock(t.end)} · ${percent(t.speed)}${t.accuracy==null?'':` · ${percent(t.accuracy)} hit`}</small></div>
         <button data-act="play" title="${listening?.id===t.id?'Stop':'Play with the song'}" aria-label="${listening?.id===t.id?'Stop take':'Play take'}">${icon(listening?.id===t.id?'pause':'play')}</button>
         <button data-act="export" title="Export as WAV" aria-label="Export take as WAV">${icon('download')}</button>
         <button data-act="delete" title="Delete take" aria-label="Delete take">${icon('trash')}</button>

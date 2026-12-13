@@ -96,7 +96,7 @@ export function shell(){
       </div>
       <div id="board" hidden></div>
       <div class="readout">
-        <span id="bar"></span><div class="sections" id="sections" hidden><select id="section" aria-label="Jump to section (Page Up / Page Down)" title="Jump to section (Page Up / Page Down)"></select>${tool('sectionLoop','loop','Loop this section')}${tool('sectionEdit','draft','Add, rename or remove a section at this bar')}</div><div class="dots" id="pulse"></div><span class="spacer"></span><span id="next"></span><span id="wayCue"></span>
+        <span id="bar"></span><div class="sections" id="sections" hidden><select id="section" aria-label="Jump to section (Page Up / Page Down)" title="Jump to section (Page Up / Page Down)"></select>${tool('sectionLoop','loop','Loop this section')}${tool('sectionEdit','draft','Add, rename or remove a section at this bar','<span>Add section</span>')}</div><div class="dots" id="pulse"></div><span class="spacer"></span><span id="next"></span><span id="wayCue"></span>
       </div>
     </section>
     <aside id="tools">
@@ -147,19 +147,25 @@ export function shell(){
     <p>Repeat an A–B loop and increase the speed after each set of passes. Your pitch stays the same.</p>
     <form id="trainerForm">
       <div class="trainerGrid">
-        <label for="trainerFrom">Start (%)</label><input id="trainerFrom" type="number" value="60" min="50" max="149" required>
-        <label for="trainerTarget">Target (%)</label><input id="trainerTarget" type="number" value="100" min="51" max="150" required>
-        <label for="trainerStep">Increase (points)</label><input id="trainerStep" type="number" value="5" min="1" max="25" required>
-        <label for="trainerPasses">Passes per step</label><input id="trainerPasses" type="number" value="2" min="1" max="16" required>
+        <div><label for="trainerFrom">Start speed</label><span class="unit"><input id="trainerFrom" type="number" value="60" min="50" max="149" required><i>%</i></span></div>
+        <div><label for="trainerTarget">Target speed</label><span class="unit"><input id="trainerTarget" type="number" value="100" min="51" max="150" required><i>%</i></span></div>
+        <div><label for="trainerStep">Increase by</label><span class="unit"><input id="trainerStep" type="number" value="5" min="1" max="25" required><i>points</i></span></div>
+        <div><label for="trainerPasses">Passes per step</label><span class="unit"><input id="trainerPasses" type="number" value="2" min="1" max="16" required><i>×</i></span></div>
       </div>
       <p id="trainerStatus" role="status"></p>
       <div class="row"><button id="trainerStop" type="button" hidden>Stop trainer</button><span class="spacer"></span><button id="trainerStart" class="primary" type="submit">Start at A</button></div>
     </form>
   </dialog>
-  <dialog id="helpDlg"><form method="dialog"><h2>Practising with Fretline</h2><button aria-label="Close">${icon('close')}</button></form>
+  <dialog id="helpDlg" class="wide"><form method="dialog"><h2>Practising with Fretline</h2><button aria-label="Close">${icon('close')}</button></form>
+    <h3>Getting started</h3>
     <p>Open a tab to hear a synthesized arrangement. Add the matching recording in Mix. Check the alignment in Sync. If you only have audio, start in Draft.</p>
-    <p>Click a beat to seek. Set A and B as you listen, then use Loop to repeat that section. Pick a section by the bar number to jump to it, or loop it. Add your own sections, or rename the file's, at the current bar. The strip under the waveform has one cell per bar: click one to jump there, or drag or Shift-click to loop bars. After a scored run it shows how well each bar went. Open Trainer next to B to build up to a target speed over several passes. Pitch moves the recording and expected input in semitones.</p>
-    <p>In 3D Highway, play the frets at the amber line. A hollow 0 is an open string. Linked frets form a chord. Follow each coloured ribbon until it ends. Click a fret to seek. Mirror reverses the lanes. Neck turns the stage into the guitar neck, frets left to right: the camera follows your hand, the shaded band is your hand position, and a blue line announces the next shift. Ghost outlines on the board show where your fingers go next. Left-handed flips the neck. Zoom changes how many seconds you can see ahead.</p>
+    <h3>Loops and sections</h3>
+    <p>Click a beat to seek. Set A and B as you listen, then use Loop to repeat that section. Pick a section by the bar number to jump to it, or loop it. Add your own sections, or rename the file's, at the current bar.</p>
+    <p>The strip under the waveform has one cell per bar: click one to jump there, or drag or Shift-click to loop bars. After a scored run it shows how well each bar went. Open Trainer next to B to build up to a target speed over several passes. Pitch moves the recording and expected input in semitones.</p>
+    <h3>3D Highway</h3>
+    <p>Play the frets at the amber line. A hollow 0 is an open string. Linked frets form a chord. Follow each coloured ribbon until it ends. Click a fret to seek. Mirror reverses the lanes. Zoom changes how many seconds you can see ahead.</p>
+    <p>Neck turns the stage into the guitar neck, frets left to right: the camera follows your hand, the shaded band is your hand position, and a blue line announces the next shift. Ghost outlines on the board show where your fingers go next. Left-handed flips the neck.</p>
+    <h3>Keys</h3>
     <div class="keys">${[['Play or pause','Space'],['Previous / next bar','←   →'],['Start','Home'],['Set A / B','[   ]'],['Loop','L'],['Previous / next section','PgUp   PgDn'],['Slower / faster','−   +'],['Mute','M'],['Open files','Ctrl O'],['Skip wait target','Enter'],['Toggle 3D highway','H'],['Focus / restore tools','F / Esc'],['Previous / next 3D note',',   .'],['Loop bars in the overview','Shift ←  →']].map(([text,key])=>`<div>${text}<kbd>${key}</kbd></div>`).join('')}</div>
     <label class="check"><input type="checkbox" id="awake" checked> Keep the screen awake while playing or listening in Wait and Score mode</label>
     <p class="fine">Fretline 0.2 · Runs entirely on this PC<br>Music notation by alphaTab. Time and pitch by Signalsmith Stretch. See the included notices for licences.</p>

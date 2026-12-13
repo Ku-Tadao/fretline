@@ -245,12 +245,11 @@ export class Studio {
     $('panel').innerHTML=`
       <div class="row"><h2>${studio?'Stem mixer':s.audio?'Recording':'Tab playback'}</h2><div class="spacer"></div>${studio?'<button id="resetMix">Reset</button>':''}</div>
       ${entries.map(([name,c],i)=>`<div class="channel" style="--tone:${colors[i%colors.length]}">
-        <div class="row"><i></i><b>${esc(name)}</b><button id="m${i}" aria-label="Mute ${esc(name)}" title="Mute ${esc(name)}" aria-pressed="${c.muted}">M</button>
+        <div class="row"><i></i><b>${esc(name)}</b>${routeButtons('r'+i,c.route,esc(name))}<button id="m${i}" aria-label="Mute ${esc(name)}" title="Mute ${esc(name)}" aria-pressed="${c.muted}">M</button>
           <button id="s${i}" class="solo" aria-label="Solo ${esc(name)}" title="Solo ${esc(name)}" aria-pressed="${c.solo}">S</button></div>
-        ${routeButtons('r'+i,c.route,esc(name))}
         <div class="row"><input class="grow" type="range" min="0" max="120" id="v${i}" value="${Math.round(c.volume*100)}" aria-label="${esc(name)} volume">
           <small id="vol${i}">${Math.round(c.volume*100)}%</small></div></div>`).join('')}
-      ${studio?'<small>M mutes a part. S plays it solo. You can solo several parts together. L or R plays one side of a part, handy when a guitar is panned hard.</small>':''}
+      ${studio?'<small>M mutes a part and S plays it solo; you can solo several. L or R plays one side only, handy when a guitar is panned hard.</small>':''}
       ${s.audio&&!studio?`<div class="stack"><h3>Channel</h3>${routeButtons('rec',s.route,'Recording')}
         <small>Play only the left or right side, in both ears. Many recordings pan the guitars hard. Drafts and auto-align use the same side.</small></div>`:''}
       ${s.demo?`<hr><div class="stack">
@@ -355,7 +354,7 @@ export class Studio {
     if(b){
       if(i!==this.barIndex){
         this.barIndex=i;this.beat=-1
-        set('bar',`Bar ${b.no+1} / ${this.bars.at(-1)!.no+1}`+(b.section?' · '+b.section:''))
+        set('bar',`Bar ${b.no+1} / ${this.bars.at(-1)!.no+1}`)
         set('bpm',Math.round(b.bpm)+' BPM')
         $('pulse').innerHTML='<i></i>'.repeat(clamp(b.beats,0,16))
       }
