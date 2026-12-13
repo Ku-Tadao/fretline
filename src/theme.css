@@ -173,6 +173,14 @@ h1,.sub span,.filebox small{white-space:nowrap;overflow:hidden;text-overflow:ell
 .neck small{top:100%;transform:translateX(-50%);font-family:var(--panel-font);font-size:11px;line-height:16px;color:var(--faint)}
 .neck .capo{top:-4px;bottom:-4px;width:9px;border-radius:5px;transform:translateX(-50%);background:#6a6a72}
 #boardDots{inset:0}
+/* Scale overlay: quiet sky dots under the amber now/next markers, the root filled. */
+.scalebar{display:flex;align-items:center;gap:8px;margin:0 0 10px -28px;flex-wrap:wrap}
+.scalebar select,.scalebar button{padding:3px 8px;font-size:12px}
+#scaleHint{font-size:12px;color:var(--sky)}
+#boardScale{inset:0}
+#boardScale b{position:absolute;transform:translate(-50%,-50%);display:grid;place-items:center;width:18px;height:18px;border-radius:50%;letter-spacing:-.5px;
+  font-family:var(--panel-font);font-size:11px;font-weight:600;line-height:1;color:var(--sky);background:#0d0d10e6;border:1px solid #7cc0ff80}
+#boardScale b.root{color:#08131f;background:var(--sky);border-color:var(--sky)}
 #boardDots b{transform:translate(-50%,-50%);display:grid;place-items:center;border-radius:50%;font-family:var(--panel-font);font-variant-numeric:tabular-nums;line-height:1}
 #boardDots .now{width:21px;height:21px;font-size:12.5px;color:var(--amber-ink);background:var(--amber);box-shadow:0 0 0 3px #ffb64833;z-index:1;animation:land .16s cubic-bezier(.2,1.5,.4,1)}
 #boardDots .next{width:18px;height:18px;font-size:11px;color:var(--amber-hi);background:#0d0d10d9;border:1.5px solid #ffb64899}

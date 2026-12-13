@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Added a scale overlay to the fretboard: pick a root and one of 22 scales (major, the minors, the modes, pentatonics, blues, whole tone, both diminished scales, chromatic and a few world scales). Notes show as sky dots under the amber now/next markers, with the root filled and note names, intervals or no labels. It follows the part's tuning, capo, pitch shift and 4–8 strings. **Guess key** suggests a major or minor key from the part's notes; it's a guess from a pitch-class count, not an analysis.
+
 ## 0.2.0 (3D highway)
 
 - Added a perspective note highway alongside Scroll and Page. It uses the existing transport, per-string fret positions, sync anchors and practice judgements. Audio-only, percussion and non-fretted parts keep their usual views.
