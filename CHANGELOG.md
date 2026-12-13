@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Chord diagrams beside the 2D fretboard: the chord to hold now (or the next one, dimmed) and a strip of the next three. Guitar Pro chord definitions are used when present, including their names and barres; other chords are derived from the notes, with muted strings, barre detection and a name when the notes match a common chord. Works for four to eight strings and bass, and respects tuning and capo.
+
 ## 0.2.0 (3D highway)
 
 - Added a perspective note highway alongside Scroll and Page. It uses the existing transport, per-string fret positions, sync anchors and practice judgements. Audio-only, percussion and non-fretted parts keep their usual views.

@@ -31,7 +31,7 @@ export function indexAt<T>(list:T[], time:number, get:(x:T)=>number):number {
 }
 export type Stereo = [Float32Array, Float32Array]
 export type Anchor = [number, number] // score seconds, recording seconds
-export type Pluck = { start:number; dur:number; pitch:number; string:number; fret:number; confidence?:number; bend?:boolean }
+export type Pluck = { start:number; dur:number; pitch:number; string:number; fret:number; confidence?:number; bend?:boolean; chord?:model.Chord }
 export type Target = { time:number; pitches:number[]; plucks:Pluck[]; chord?:string }
 export type Bar = {no:number; start:number; end:number; bpm:number; beats:number; denominator:number; section:string}
 export type Beat = {start:number; end:number; no:number; ref:model.Beat}
@@ -139,7 +139,7 @@ export function readScore(score:model.Score):Chart {
               continue
             }
             const pluck={start,dur:Math.max(0.03,end-start),pitch:n.realValue,
-              string:n.string>0 ? st.tuning.length-n.string+1:0, fret:n.fret, bend:n.hasBend}
+              string:n.string>0 ? st.tuning.length-n.string+1:0, fret:n.fret, bend:n.hasBend, ...(beat.chord&&{chord:beat.chord})}
             notes.push(pluck)
             if(n.tieDestination) ties.set(n,pluck)
           }

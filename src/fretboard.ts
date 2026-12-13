@@ -1,5 +1,6 @@
 // Live fretboard under the tab: the note to play now (filled) and the one after it (outlined).
 import { indexAt,pitchName } from './music'
+import { chordStrip,resetChords } from './chord-view'
 import type { Studio } from './studio'
 import { $,active,button } from './ui'
 
@@ -19,6 +20,7 @@ export function boardRefresh(app:Studio){
   toggle.onclick=()=>{on=!on;localStorage.setItem('fretline.board',on?'on':'off');boardRefresh(app)}
   board.hidden=!on||!tuning.length
   last=-2
+  resetChords()
   if(board.hidden) return
   capo=d?.capo??app.part?.capo??0
   strings=tuning.length
@@ -34,7 +36,7 @@ export function boardRefresh(app:Studio){
     ${Array.from({length:FRETS},(_,n)=>`<i class="wire" style="left:${fretAt(n+1)}%"></i>`).join('')}
     ${tuning.map((_,i)=>`<i class="wound" style="top:${y(i+1)}%;height:${(1+i*0.4).toFixed(1)}px"></i>`).join('')}
     ${capo?`<i class="capo" style="left:${middle(capo)}%" title="Capo ${capo}"></i>`:''}
-    <div id="boardDots"></div></div>`
+    <div id="boardDots"></div></div><div id="chordBox" hidden></div>`
 }
 
 export function boardTick(app:Studio,time:number){
@@ -42,6 +44,7 @@ export function boardTick(app:Studio,time:number){
   const i=Math.max(0,indexAt(app.events,app.toScore(time)+0.006,n=>n.time))
   if(i===last) return
   last=i
+  chordStrip(app,i,strings,capo)
   const now=app.events[i]?.plucks||[],next=app.events[i+1]?.plucks||[]
   const dot=(kind:string)=>(p:{string:number;fret:number})=>{
     if(!p.string||p.string>strings) return ''
