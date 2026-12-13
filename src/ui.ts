@@ -133,6 +133,7 @@ export function shell(){
     <input type="file" id="tabFile" hidden accept="${scoreTypes}">
     <button class="filebox" id="pickAudio">${icon('sync')}<span>Recording<small id="audioName">WAV, FLAC, MP3 and other supported audio</small></span>${icon('plus')}</button>
     <input type="file" id="audioFile" hidden accept="${audioTypes}">
+    <div id="recentOpen"></div>
     <p class="fine">Files stay on this PC. Use music you have permission to practise with.</p>
     <div class="row"><button id="demo">Try the demo</button><span class="spacer"></span><button class="primary" id="load" disabled>Open song ${icon('arrow')}</button></div>
   </dialog>

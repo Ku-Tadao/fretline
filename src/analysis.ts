@@ -3,6 +3,7 @@ import { channels } from './audio'
 import { clock,indexAt,pin,type Anchor,type Stereo } from './music'
 import { $,button,esc,icon,input,problem,select,set,tell,tool } from './ui'
 import type { Studio } from './studio'
+import { restoreMix } from './recent'
 
 export async function split(app:Studio) {
   const processor=select('processor')?.value||'auto'
@@ -21,6 +22,7 @@ export async function split(app:Studio) {
   })
   if(!result||s!==app.song)return
   s.mixer=channels(result.data)
+  restoreMix(s)
   await app.remix()
   app.panel('mix')
   tell('Six stems ready · '+result.device)

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Fretline now remembers each song between sessions: sync points, A–B loop, speed, pitch, selected part, view (Scroll, Page or 3D), stem mix and an edited draft. Songs are recognised by a SHA-256 of their files' contents and names, so renaming a folder or moving a file keeps the settings. Settings use a versioned format; unreadable or older data is ignored.
+- Added **Recent songs** on the start panel and in Open files: the last 12 songs with part, tuning and when they were last opened. One click reopens a song; a moved or deleted recording gets a clear message. Forget one song or clear the list.
+- Only the tab and a file reference to the recording are stored, never audio or stems.
+
 ## 0.2.0 (3D highway)
 
 - Added a perspective note highway alongside Scroll and Page. It uses the existing transport, per-string fret positions, sync anchors and practice judgements. Audio-only, percussion and non-fretted parts keep their usual views.
