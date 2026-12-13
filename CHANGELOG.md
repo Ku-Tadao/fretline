@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.1 (Setup fix)
+
+- The release zip now stores folders with standard forward-slash paths. Earlier zips used backslashes, which some extractors don't turn into folders, so `scripts\setup.ps1` could go missing.
+- `setup.cmd` now says so when the `scripts` folder is missing, for example when it runs from inside the zip without extracting. It also reports any failed setup instead of printing "Setup finished".
+
 ## 0.4.0 (Library, Generate Track and Practice)
 
 - Fretline now opens in a **Library**. Choose **6-String Guitar** or **4-String Bass**, play the *Copper Coast* or *Ember Bay* exercises, or reopen a recent track.
