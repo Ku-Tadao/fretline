@@ -36,7 +36,7 @@ export type Anchor = [number, number] // score seconds, recording seconds
  * out to; legato marks the second note of a hammer-on or pull-off. */
 export type Technique = { bend?:number; slideFrom?:number; slideTo?:number; legato?:'h'|'p';
   mute?:boolean; harmonic?:'natural'|'artificial'; vibrato?:boolean }
-export type Pluck = { start:number; dur:number; pitch:number; string:number; fret:number; confidence?:number } & Technique
+export type Pluck = { start:number; dur:number; pitch:number; string:number; fret:number; confidence?:number; chord?:model.Chord } & Technique
 export type Target = { time:number; pitches:number[]; plucks:Pluck[]; chord?:string }
 export type Bar = {no:number; start:number; end:number; bpm:number; beats:number; denominator:number; section:string}
 export type Beat = {start:number; end:number; no:number; ref:model.Beat}
@@ -165,7 +165,7 @@ export function readScore(score:model.Score):Chart {
               continue
             }
             const pluck={start,dur:Math.max(0.03,end-start),pitch:n.realValue,
-              string:n.string>0 ? st.tuning.length-n.string+1:0, fret:n.fret, ...technique(n)}
+              string:n.string>0 ? st.tuning.length-n.string+1:0, fret:n.fret, ...technique(n), ...(beat.chord&&{chord:beat.chord})}
             notes.push(pluck)
             if(n.tieDestination) ties.set(n,pluck)
           }
