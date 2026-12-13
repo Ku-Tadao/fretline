@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 (Neck view and practice tools)
 
 - Added a **Neck** layout to the 3D highway, next to **Lanes**. Left to right is the guitar neck: real 12-TET fret wires evened out towards the body, inlays, strings stacked on the board, notes at their fret with time as depth, and open strings spanning the hand's window. The choice is remembered.
 - The Neck camera follows the hand: it eases to the frets of the upcoming notes, shades the current hand position and announces each shift on the floor before it arrives. It reads the audio clock, so seeking jumps and pausing freezes it; with reduced motion it steps instead of gliding.
@@ -23,6 +23,8 @@
 - Added tests for the take store and for take timing against the scorer, and a desktop test that records, plays, exports and deletes takes using the recorded guitar fixture.
 - Added an A–B speed trainer (**Trainer** next to B): set a start speed, target, step and passes per step, and Fretline raises the speed after each set of loop passes until it reaches the target. Seeking, editing the loop, changing speed by hand or switching to Wait mode stops it.
 - Added a metronome and a one-bar count-in (**Beat** and **Count** in the transport, with their own volume). Clicks follow the tab's bar and beat grid through sync points, tempo changes, odd meters, 50–150% speed and loops, scheduled on the audio clock in step with the time-stretched playback. The count-in uses the tempo and meter of the bar it leads into, plays before each loop pass, and is never scored in Wait or Score mode.
+- Design pass: the fretboard's Left-handed and Low on top are toggles in the scale row, scale dots shrink on narrow frets, chord diagrams sit in their own column, stem L/LR/R moved into each channel header, songs without sections show one **Add section** button, the speed trainer and help dialogs were laid out again, and Neck view notes use the same lit tiles as Lanes.
+- Fixed the transport running past the window edge between about 1120 and 1290 px wide.
 
 ## 0.2.0 (3D highway)
 

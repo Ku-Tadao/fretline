@@ -4,7 +4,7 @@ A free, local practice tool for guitar and bass on Windows. Open a song, get a t
 
 It's a self-made take on what Rocksmith and ToneLib Jam do, for any song you have instead of a fixed catalogue. Everything runs on your own PC, and nothing is uploaded anywhere.
 
-> **Status: 0.2.0, Windows.** Automated checks use local fixtures and recorded input. Physical guitars, audio interfaces and Rocksmith cables still need testing.
+> **Status: 0.3.0, Windows.** Automated checks use local fixtures and recorded input. Physical guitars, audio interfaces and Rocksmith cables still need testing.
 
 ## Try the 3D highway
 
@@ -33,7 +33,7 @@ Press **Space** to play *Copper Coast*. For chords, click **Mix → Try chord st
 
 ### Install from the ZIP (no build tools needed)
 
-1. Download `fretline-0.2.0-windows-x64.zip` from the [Releases page](https://github.com/Ku-Tadao/fretline/releases) (or find it in `release\` if you built it yourself) and unzip it somewhere you have write access, such as `Documents\Fretline`.
+1. Download `fretline-0.3.0-windows-x64.zip` from the [Releases page](https://github.com/Ku-Tadao/fretline/releases) (or find it in `release\` if you built it yourself) and unzip it somewhere you have write access, such as `Documents\Fretline`.
 2. In that folder, right-click `setup.cmd` and choose **Open** (or double-click it). It downloads a private copy of Python and the AI models (about 270 MB, all kept inside the Fretline folder) and checks every file's SHA-256. It takes a few minutes and only has to run once.
 3. Start `fretline.exe`.
 
