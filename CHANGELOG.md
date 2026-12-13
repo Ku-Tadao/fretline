@@ -11,6 +11,7 @@
 - The fretboard under the tab has a **Left-handed** option that puts the nut on the right, and a separate **Low on top** option that puts the lowest string on the top row. Fret numbers and labels stay readable. Both choices are remembered between sessions.
 - Added a scale overlay to the fretboard: pick a root and one of 22 scales (major, the minors, the modes, pentatonics, blues, whole tone, both diminished scales, chromatic and a few world scales). Notes show as sky dots under the amber now/next markers, with the root filled and note names, intervals or no labels. It follows the part's tuning, capo, pitch shift and 4–8 strings. **Guess key** suggests a major or minor key from the part's notes; it's a guess from a pitch-class count, not an analysis.
 - Chord diagrams beside the 2D fretboard: the chord to hold now (or the next one, dimmed) and a strip of the next three. Guitar Pro chord definitions are used when present, including their names and barres; other chords are derived from the notes, with muted strings, barre detection and a name when the notes match a common chord. Works for four to eight strings and bass, and respects tuning and capo.
+- Added left and right channel playback to Mix. The recording, or each stem, plays in stereo (**LR**) or as its left (**L**) or right (**R**) side in both ears. It works with speed and pitch. Drafts and auto-align use the chosen side; the Draft **From** list names it, and stems made after separation keep the recording's side.
 
 ## 0.2.0 (3D highway)
 

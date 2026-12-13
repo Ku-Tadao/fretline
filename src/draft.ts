@@ -1,3 +1,4 @@
+import { routed,type Route } from './audio'
 import { analyze } from './native'
 import { barGrid,chordEvents,chordLabel,exportXml,finger,makeDraft,parseTuning,type DraftInfo } from './draft-data'
 import { DraftView } from './draft-view'
@@ -41,8 +42,10 @@ async function create(app:Studio){
   const kind=select('draftKind').value as Draft['kind']
   const source=select('draftSource').value
   const channel=select('draftChannel').value
-  const data=source==='mix'?s.data:s.mixer[source]?.data
+  const stem=s.mixer[source]
+  const data=source==='mix'?routed(s.data,s.route):stem&&routed(stem.data,stem.route)
   if(!data) return problem(Error('That stem is no longer available.'))
+  if(channel==='side'&&data[0]===data[1]) return problem(Error('Side needs both channels. Set this part back to LR in Mix, or pick another channel.'))
   const info=await app.task('Creating draft…',signal=>
     analyze<DraftInfo>(app,'draft',data,{kind,channel},signal))
   if(!info||s!==app.song) return
@@ -78,6 +81,8 @@ function chordEditor(d:Draft,i:number){
   </div>`
 }
 
+const side=(r?:Route)=>r==='left'?' · left side':r==='right'?' · right side':''
+
 export function draftPanel(app:Studio){
   const s=app.song,pane=$('panel')
   if(!s.audio&&!s.demo){
@@ -91,7 +96,7 @@ export function draftPanel(app:Studio){
   const createForm=`
     <div class="stack">
       <label>Make<select id="draftKind"><option value="guitar">Guitar notes (single line)</option><option value="bass">Bass notes</option><option value="chords">Chord chart</option></select></label>
-      <label>From<select id="draftSource"><option value="mix">Full recording</option>${stems.map(n=>`<option value="${esc(n)}" ${n===preferred?'selected':''}>${esc(n)} stem</option>`).join('')}</select></label>
+      <label>From<select id="draftSource"><option value="mix">Full recording${side(s.route)}</option>${stems.map(n=>`<option value="${esc(n)}" ${n===preferred?'selected':''}>${esc(n)} stem${side(s.mixer[n].route)}</option>`).join('')}</select></label>
       <label>Channel<select id="draftChannel"><option value="mid">Both (mid)</option><option value="left">Left</option><option value="right">Right</option><option value="side">Side (L−R)</option></select></label>
       <button class="primary full" id="makeDraft">${icon('draft')} ${d?'Replace draft':'Create draft'}</button>
       <small>${stems.length?'Separated stems give cleaner drafts.':'Separate stems in Mix first for cleaner drafts.'} Left, right or side can isolate a hard-panned guitar.</small>

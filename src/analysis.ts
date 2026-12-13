@@ -1,5 +1,5 @@
 import { analyze,features,receiveStem } from './native'
-import { channels } from './audio'
+import { channels,routed } from './audio'
 import { clock,indexAt,pin,type Anchor,type Stereo } from './music'
 import { $,button,esc,icon,input,problem,select,set,tell,tool } from './ui'
 import type { Studio } from './studio'
@@ -20,7 +20,9 @@ export async function split(app:Studio) {
     return {data,device}
   })
   if(!result||s!==app.song)return
-  s.mixer=channels(result.data)
+  // Separation hears the full stereo image; the chosen side moves onto every stem.
+  s.mixer=channels(result.data,s.route)
+  s.route=undefined
   await app.remix()
   app.panel('mix')
   tell('Six stems ready · '+result.device)
@@ -31,7 +33,7 @@ export async function autoSync(app:Studio) {
   if(!chart||!s.audio) return
   const notes=chart.parts.flatMap((p,i)=>p.notes.map(n=>[n.start,n.dur,n.pitch,i===s.track?1:0.55]))
   const result=await app.task('Matching the tab to your recording…',signal=>
-    analyze<{anchors:Anchor[];similarity:number}>(app,'align',s.data,
+    analyze<{anchors:Anchor[];similarity:number}>(app,'align',routed(s.data,s.route),
       {notes,duration:chart.duration,bars:chart.bars.map(b=>b.start)},signal))
   if(result) {
     s.anchors=result.anchors;s.nudge=0
