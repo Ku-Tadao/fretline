@@ -161,7 +161,7 @@ h1,.sub span,.filebox small{white-space:nowrap;overflow:hidden;text-overflow:ell
 #closeResults{position:absolute;top:10px;right:10px;padding:5px 7px;color:var(--muted)}
 
 /* Fretboard */
-#board{--row:21px;display:flex;gap:14px;padding:10px 16px 18px 44px;border-top:1px solid var(--line);background:#ffffff05}
+#board{--row:21px;display:flex;flex-wrap:wrap;gap:14px;padding:10px 16px 18px 44px;border-top:1px solid var(--line);background:#ffffff05}
 #board.lefty{flex-direction:row-reverse;padding:10px 44px 18px 16px}
 .neck{flex:1;position:relative;height:calc(var(--n)*var(--row));border-left:5px solid #e9e2d0;border-radius:2px 5px 5px 2px;
   background:#1c1511;box-shadow:inset 0 0 0 1px #ffffff0d}
@@ -179,6 +179,14 @@ h1,.sub span,.filebox small{white-space:nowrap;overflow:hidden;text-overflow:ell
 .neck small{top:100%;transform:translateX(-50%);font-family:var(--panel-font);font-size:11px;line-height:16px;color:var(--faint)}
 .neck .capo{top:-4px;bottom:-4px;width:9px;border-radius:5px;transform:translateX(-50%);background:#6a6a72}
 #boardDots{inset:0}
+/* Scale overlay: quiet sky dots under the amber now/next markers, the root filled. */
+.scalebar{flex-basis:100%;display:flex;align-items:center;gap:8px;margin:0 0 10px -28px;flex-wrap:wrap}
+.scalebar select,.scalebar button{padding:3px 8px;font-size:12px}
+#scaleHint{font-size:12px;color:var(--sky)}
+#boardScale{inset:0}
+#boardScale b{position:absolute;transform:translate(-50%,-50%);display:grid;place-items:center;width:18px;height:18px;border-radius:50%;letter-spacing:-.5px;
+  font-family:var(--panel-font);font-size:11px;font-weight:600;line-height:1;color:var(--sky);background:#0d0d10e6;border:1px solid #7cc0ff80}
+#boardScale b.root{color:#08131f;background:var(--sky);border-color:var(--sky)}
 #boardDots b{transform:translate(-50%,-50%);display:grid;place-items:center;border-radius:50%;font-family:var(--panel-font);font-variant-numeric:tabular-nums;line-height:1}
 #boardDots .now{width:21px;height:21px;font-size:12.5px;color:var(--amber-ink);background:var(--amber);box-shadow:0 0 0 3px #ffb64833;z-index:1;animation:land .16s cubic-bezier(.2,1.5,.4,1)}
 #boardDots .next{width:18px;height:18px;font-size:11px;color:var(--amber-hi);background:#0d0d10d9;border:1.5px solid #ffb64899}

@@ -9,6 +9,7 @@
 - Added **Left-handed** to flip the neck. In Neck, **Mirror** puts the low string on top. Still Canvas 2D with no new dependencies.
 - The screen stays awake while a song plays, or while Wait or Score mode is listening to your input, and may sleep again when you pause or stop. Turn it off under **Help** (the **?** button).
 - The fretboard under the tab has a **Left-handed** option that puts the nut on the right, and a separate **Low on top** option that puts the lowest string on the top row. Fret numbers and labels stay readable. Both choices are remembered between sessions.
+- Added a scale overlay to the fretboard: pick a root and one of 22 scales (major, the minors, the modes, pentatonics, blues, whole tone, both diminished scales, chromatic and a few world scales). Notes show as sky dots under the amber now/next markers, with the root filled and note names, intervals or no labels. It follows the part's tuning, capo, pitch shift and 4–8 strings. **Guess key** suggests a major or minor key from the part's notes; it's a guess from a pitch-class count, not an analysis.
 
 ## 0.2.0 (3D highway)
 
