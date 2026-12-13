@@ -21,6 +21,7 @@
 - Added takes. With an input running, **Record** in the Input panel captures your instrument for one pass of the song or an A–B loop, lined up with the song by the latency offset. The input worker writes the raw signal it already captures to a temporary ring file, so no second device is opened.
 - Each take keeps its time range, date, speed and score accuracy. Play it alone or with the song and stems through a balance slider, export it as WAV, or delete it. Takes are stored in the app data folder, capped at 1 GB; the oldest go first.
 - Added tests for the take store and for take timing against the scorer, and a desktop test that records, plays, exports and deletes takes using the recorded guitar fixture.
+- Added a metronome and a one-bar count-in (**Beat** and **Count** in the transport, with their own volume). Clicks follow the tab's bar and beat grid through sync points, tempo changes, odd meters, 50–150% speed and loops, scheduled on the audio clock in step with the time-stretched playback. The count-in uses the tempo and meter of the bar it leads into, plays before each loop pass, and is never scored in Wait or Score mode.
 
 ## 0.2.0 (3D highway)
 

@@ -322,6 +322,9 @@ time{font-family:var(--panel-font);font-variant-numeric:tabular-nums;font-size:1
 #trainerForm{display:grid;align-items:stretch;gap:12px;margin-bottom:0}
 .trainerGrid{display:grid;grid-template-columns:1fr minmax(72px,96px);align-items:center;gap:8px 16px}
 .trainerGrid input{width:100%}
+#metro,#countIn{font-family:var(--panel-font);font-size:13px}
+#metro[aria-pressed=true],#countIn[aria-pressed=true]{background:#ffb64826;color:var(--amber)}
+#clickVolume{width:64px;margin:0 8px 0 4px}
 .volume{justify-self:end;width:clamp(120px,14vw,200px);gap:4px}
 .volume input{width:100%}
 .volume button{padding:6px;color:var(--muted)}
