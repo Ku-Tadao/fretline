@@ -1,0 +1,152 @@
+# Fretline
+
+A free, local practice tool for guitar and bass on Windows. Open a song, get a tab that scrolls in time with the recording, slow it down, loop the hard part, and play along with your instrument plugged in. Fretline listens and tells you whether you hit the notes.
+
+It's a self-made take on what Rocksmith and ToneLib Jam do, for any song you have instead of a fixed catalogue. Everything runs on your own PC, and nothing is uploaded anywhere.
+
+> **Status: 0.1.1, Windows patch build.** Automated checks use local fixtures and recorded input. Physical guitars, audio interfaces and Rocksmith cables still need testing.
+
+## What it does
+
+- **Play along with tabs you have.** Opens Guitar Pro (GP3–GP8, GPX) and MusicXML files. The tab scrolls in time with your recording, lined up automatically, with manual sync points when the alignment needs help. Horizontal scroll or page view, any track. A fretboard under the tab shows where the current note and the next one sit.
+- **Practise slowly.** Speed from 50% to 150% without changing pitch, shift pitch by semitones (handy for songs in a different tuning), loop any section.
+- **Split the song into stems.** Drums, bass, guitar, vocals, piano and the rest, separated on your GPU. Mute the guitar and play it yourself, or solo the bass to hear it clearly.
+- **No tab? Make a draft.** Fretline turns a bass line into tab, a single-note guitar part into tab, or a strummed song into a chord chart. Then fix it in the built-in editor and export it as MusicXML.
+- **Plug in and play.** Use an ASIO audio interface, a Rocksmith cable or other USB guitar cable, or a microphone. Wait mode stops the song at each note until you play it. Score mode rates each note as perfect, good or missed.
+
+## Install
+
+### Install from the ZIP (no build tools needed)
+
+1. Download `fretline-0.1.1-windows-x64.zip` from the [Releases page](https://github.com/Ku-Tadao/fretline/releases) (or find it in `release\` if you built it yourself) and unzip it somewhere you have write access, such as `Documents\Fretline`.
+2. In that folder, right-click `setup.cmd` and choose **Open** (or double-click it). It downloads a private copy of Python and the AI models (about 270 MB, all kept inside the Fretline folder) and checks every file's SHA-256. It takes a few minutes and only has to run once.
+3. Start `fretline.exe`.
+
+Setup installs stem separation and ASIO support by default. To leave them out, run it from PowerShell with options instead:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\setup.ps1
+```
+
+Add `-Stems` for stem separation and `-Asio` for ASIO input. You can add them later with `-ExtrasOnly -Stems` or `-ExtrasOnly -Asio`.
+
+To uninstall, delete the folder.
+
+### Requirements
+
+- Windows 11, 64-bit. Windows 10 with the WebView2 runtime should work but is untested.
+- About 1 GB of disk space.
+- Stem separation prefers a compatible DirectML GPU and falls back to CPU. Speed depends on the song and your hardware. Choose **CPU** in the Mix panel to bypass GPU acceleration.
+- For playing along: an audio interface with ASIO gives the lowest latency. A Rocksmith cable or a microphone also works.
+
+## Quick start
+
+1. Click **Open files**. Pick a tab, a recording, or both, then **Open song**. **Try the demo** plays a short built-in song.
+2. Press Space to play. Use **Speed**, **Pitch** and **Loop section** (set A and B while listening) at the bottom.
+3. The panels on the right:
+   - **Mix:** separate stems, then mute or solo each one.
+   - **Sync:** check that the tab lines up with the recording. Add a sync point at any bar if it drifts.
+   - **Draft:** create a tab or chord chart from the recording when you have no tab. Click a note to edit it.
+   - **Input:** choose your instrument input and a practice mode.
+
+Keyboard: Space play/pause, ← → previous/next bar, Home start, `[` `]` set loop A/B, L loop, − + speed, M mute, Ctrl+O open, Enter skip a note in wait mode.
+
+### Connecting your instrument
+
+Click **Input off** in the top bar (or the **Input** tab). If you connect a device later, stop the current input and choose **Refresh devices**. Without hardware you can still select **Recording of my playing**.
+
+- **ASIO interface:** pick it under ASIO and choose the input your guitar is plugged into. Lowest latency.
+- **Rocksmith cable or another USB guitar cable:** pick it under Windows WASAPI and leave exclusive mode on. While it's in use, other apps can't use that device.
+- **Microphone:** any entry works. Wear headphones, or the song leaks into the mic and gets scored too.
+
+Start the input. Then press **Calibrate with clicks** once and play a note on each of the 8 clicks. Fretline measures your setup's delay and remembers it.
+
+Choose **Wait mode** to have the song stop at each note until you play it, or **Score** to play along at full speed and get rated: within 45 ms is perfect, up to 80 ms early or 120 ms late is good, and the pitch must be within 40 cents. For chords, most of the notes need to ring. When the run stops, a results card shows your accuracy, whether you tend to play early or late, and your weakest bars; click one to loop it.
+
+Each A–B pass starts a new score. A note at B belongs to the next section. Replaying a finished song scores from the start. Wait mode returns to the next unplayed note even if the display briefly stalls.
+
+## What to expect from drafts
+
+Automatic transcription is hard, and the free state of the art is uneven. Measured on synthesized versions of four real tabs (see [RESULTS.md](RESULTS.md)):
+
+| Kind of part | Result |
+| --- | --- |
+| Bass lines | Good: 89% of notes found with the right pitch and timing |
+| Clean single-note guitar | Usable draft: 88–96% on mostly single-note parts, needs some fixing |
+| Strummed or arpeggiated guitar | Use the chord chart. The single-note draft doesn't work on these |
+| Fast solos, distorted guitar, full band mixes | Not measured yet; expect noticeably worse |
+
+Fret positions are chosen automatically and match what the tab's author wrote about 70% of the time; click any note to move it.
+
+## What doesn't work yet
+
+- **No physical instrument has been tested.** Listening was tested with recordings fed through the same code path the live input uses. Real latency, ASIO drivers, the Rocksmith cable and microphones are untested.
+- **Transcription has only been measured on synthesized audio**, not real recordings.
+- **Strummed guitar gives no usable single-note draft.** Use the chord chart; the app doesn't suggest that by itself yet.
+- **Fast repeated bass notes at the same pitch can merge** into one, and **very fast songs can be detected at half tempo**. Fix tempo and bar 1 in the Draft panel.
+- **Chord charts** only know major and minor triads.
+- **Nothing is saved between sessions.** Sync points and drafts are lost when you open another song or close the app. Export drafts as MusicXML to keep them. The file rounds time to sixteenth notes and preserves chords, dotted rhythms and ties across bars on that grid. Keep the original recording separately.
+- **Windows only.**
+
+## Build from source
+
+You need [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) with **Desktop development with C++**, [Rust](https://rustup.rs) (tested with 1.100) and [Node.js](https://nodejs.org) 22 LTS.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\setup.ps1 -Stems -Asio
+```
+
+```powershell
+npm install
+```
+
+```powershell
+npm run release
+```
+
+```powershell
+.\src-tauri\target\release\fretline.exe
+```
+
+`npm run desktop` starts it with hot reload for development. `npm run package` builds the release zip in `release\`.
+
+### Tests
+
+```powershell
+npm run check
+```
+
+This runs every automated check:
+- CPU stem reconstruction, error recovery, and GPU parity if DirectML is available
+- the input detector on recorded audio (including a 5-string's low B, noise and 50 Hz hum)
+- PortAudio library selection, recording-clock scoring, replay, loop and wait behaviour
+- MusicXML export and re-import of chords, dotted notes and cross-bar ties
+- the desktop app end to end: player, sync, GPU stems, drafts, the editor, and scoring and wait mode fed by a recording
+- the transcription measurement that writes RESULTS.md
+
+Add `-SkipDesktop` or `-SkipMeasure` when running `scripts\test.ps1` directly to shorten it.
+
+The measurement and part of the desktop test use tabs in `test-songs/`. That folder is not in the repository, because tabs of real songs are other people's arrangements. Put your own Guitar Pro or MusicXML files there to run those parts; without them they're skipped.
+
+### How it fits together
+
+- `src/` is the TypeScript frontend: alphaTab for tabs, Signalsmith Stretch for slow-down, the draft editor, scoring and wait mode.
+- `src-tauri/` is the Rust shell. It starts the Python worker and passes audio to it.
+- `engine/` is the Python worker: stem separation, beat tracking, transcription, alignment and live input, all running on ONNX Runtime with DirectML.
+- `scripts/` holds setup, packaging and test scripts; `tests/` holds the checks.
+
+A few design choices, with reasons:
+- **HT-Demucs 6-stem for separation.** It is MIT licensed and gives a separate guitar stem. Better-scoring models had no declared licence.
+- **DirectML instead of CUDA.** One package covers NVIDIA, AMD and Intel GPUs without installing CUDA. The model's STFT moved out of the graph into NumPy, and its sigmoid gates were rewritten as `(tanh(x/2)+1)/2` to get around a DirectML bug. GPU output matches CPU within 0.02%.
+- **Fretline's own code** for bass pitch (it reaches 31 Hz), onset detection, chords, fingering, alignment and scoring.
+- **Checks for the expected notes when scoring,** rather than transcribing what you play. Rocksmith and Yousician work the same way.
+
+## Legal
+
+Fretline only works on files you give it. It doesn't download from YouTube or other sites, scrape tab sites, or open Rocksmith custom songs. Use music you have the right to practise with. Sharing the recordings, stems or tabs it makes may not be allowed where you live, even when making them for yourself is.
+
+## Licence
+
+Fretline is MIT licensed, see [LICENSE](LICENSE). The libraries, models and font it uses are listed with their licences in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). All of them allow free use.
+
+ASIO support uses Steinberg's ASIO SDK. It isn't in this repository or the release zip: setup downloads it, on your PC, inside PortAudio. Its open-source variant is GPLv3, so anyone redistributing a folder that already contains it must follow GPLv3 for that file. "ASIO" is a trademark of Steinberg Media Technologies GmbH.

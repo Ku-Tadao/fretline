@@ -1,0 +1,31 @@
+{
+  "name": "fretline",
+  "version": "0.1.1",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "prepare:web": "node scripts/assets.mjs",
+    "dev": "npm run prepare:web && vite --host 127.0.0.1 --port 1420 --strictPort",
+    "build": "npm run prepare:web && tsc --noEmit && vite build",
+    "desktop": "tauri dev",
+    "release": "tauri build --no-bundle --ci",
+    "test": "tsx --test tests/*.test.ts",
+    "check": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/test.ps1",
+    "test:desktop": "node tests/desktop.mjs",
+    "measure": "tsx tests/measure.ts",
+    "package": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/package.ps1"
+  },
+  "dependencies": {
+    "@coderline/alphatab": "1.9.0",
+    "@tauri-apps/api": "2.13.0",
+    "signalsmith-stretch": "1.3.2"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "2.13.1",
+    "playwright-core": "1.66.0",
+    "tsx": "^4.20.5",
+    "typescript": "~5.9.3",
+    "vite": "8.4.2"
+  }
+}

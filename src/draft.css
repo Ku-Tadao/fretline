@@ -1,0 +1,23 @@
+/* The draft tab view, drawn on the dark stage. Panel and feedback styles live in theme.css. */
+#draft{display:flex;align-items:safe center;user-select:none}
+#draft.page-draft{display:block;padding-top:14px}
+.draft-paper{flex-shrink:0;position:relative;min-width:100%;font-family:var(--panel-font);font-variant-numeric:tabular-nums}
+.draft-row,.draft-bar,.draft-bar b,.draft-bar i,.slabel,.string,.length,.fret,.symbol{position:absolute}
+.draft-row{pointer-events:none}
+.slabel{left:.7em;color:var(--faint);transform:translateY(-50%);font-size:.76em;font-weight:600}
+.string{height:1px;background:#ffffff38;pointer-events:none}
+.draft-bar{border-inline-start:1.5px solid #ffffff6b;cursor:crosshair;border-radius:0 6px 6px 0}
+.draft-bar.current{background:#ffb64812;box-shadow:inset 0 0 0 1px #ffb64830}
+.draft-bar b{top:-2em;left:.3em;font-size:.75em;font-weight:500;color:#c9923c}
+.draft-bar i{height:100%;border-left:1px dotted #ffffff1f;pointer-events:none}
+.length{height:4px;pointer-events:none;background:#ffb64852;border-radius:3px}
+.fret,.symbol{font:inherit;font-weight:600;padding:0;min-height:0;border-radius:5px;color:var(--text);transition:none}
+.fret{background:#101014;transform:translate(-50%,-50%);padding:0 .2em;min-width:1.1em;line-height:1.25;z-index:1}
+.symbol{background:#ffffff0f;border:1px solid var(--line);border-radius:8px;z-index:1;font-family:var(--display);font-size:1.1em}
+.symbol.again{color:var(--faint);background:none;border-color:transparent;font-style:normal}
+.fret:hover:not(:disabled),.symbol:hover:not(:disabled){background:#ffffff2e;color:var(--text)}
+.fret.sounding,.symbol.sounding,.fret.sounding:hover:not(:disabled),.symbol.sounding:hover:not(:disabled){background:var(--amber);color:var(--amber-ink)}
+.fret.unplayable{background:var(--coral);color:#1d0a06}
+.fret.chosen,.symbol.chosen{outline:2px solid var(--sky);outline-offset:2px;z-index:2}
+.fret:active:not(:disabled){transform:translate(-50%,-50%)}
+#draftCursor{z-index:0}

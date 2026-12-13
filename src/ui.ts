@@ -1,0 +1,171 @@
+import { clamp,clock } from './music'
+
+const paths={
+ play:'M6 4l13 8-13 8z', pause:'M8 4v16M16 4v16', home:'M5 5v14M19 5L8 12l11 7z',
+ prev:'M11 6l-6 6 6 6M19 6l-6 6 6 6', next:'M5 6l6 6-6 6M13 6l6 6-6 6',
+ open:'M3 19V5h7l2 2h9v3H7L3 19zm0 0h16l3-9', winMax:'M5 5h14v14H5z',
+ close:'M6 6l12 12M18 6L6 18', check:'M4 12l5 5L20 6',
+ mix:'M5 3v6m0 4v8M12 3v11m0 4v3M19 3v3m0 4v11M3 9h4v4H3zM10 14h4v4h-4zM17 6h4v4h-4z',
+ sync:'M2 12h3l2-6 4 13 3-15 3 11 2-3h3', mic:'M9 6a3 3 0 016 0v6a3 3 0 01-6 0zM5 11v1a7 7 0 0014 0v-1M12 19v3',
+ draft:'M14 5l5 5M3 21l5-1L21 7l-5-5L3 15z', piano:'M4 4h16v16H4zM9 13v7M15 13v7M8 4v9h2V4M14 4v9h2V4',
+ scroll:'M3 7h18M3 12h18M3 17h18M9 4v16', page:'M5 3h10l4 4v14H5zM8 10h8M8 14h8M8 18h5',
+ loop:'M19 8l-3-3m3 3l-3 3m3-3H6a3 3 0 00-3 3v2m2 3l3 3m-3-3l3-3m-3 3h13a3 3 0 003-3v-2',
+ audio:'M3 9v6h4l5 4V5L7 9zm13-1a5 5 0 010 8m3-11a10 10 0 010 14',
+ plus:'M5 12h14M12 5v14', minus:'M5 12h14', settings:'M3 6h8m4 0h6M3 12h3m4 0h11M3 18h11m4 0h3M11 4h4v4h-4zM6 10h4v4H6zM14 16h4v4h-4z',
+ zoomIn:'M17 17l4 4M7 10h6m-3-3v6M3 10a7 7 0 1014 0 7 7 0 10-14 0',
+ zoomOut:'M17 17l4 4M7 10h6M3 10a7 7 0 1014 0 7 7 0 10-14 0',
+ track:'M9 17V5l11-2v12M9 17a3 3 0 11-6 0 3 3 0 016 0m11-2a3 3 0 11-6 0 3 3 0 016 0',
+ download:'M12 3v12m-5-5l5 5 5-5M4 15v5h16v-5', trash:'M3 6h18M6 6l1 15h10l1-15M9 6V3h6v3M10 10v7m4-7v7',
+ help:'M12 2a10 10 0 100 20 10 10 0 000-20zm-3 7a3 3 0 116 0c0 2-3 2-3 5m0 3v.2',
+ undo:'M8 5l-5 5 5 5M3 10h12a5 5 0 010 10h-4',
+ redo:'M16 5l5 5-5 5m5-5H9a5 5 0 000 10h4',
+ arrow:'M4 12h16m-6-6l6 6-6 6'
+}
+export type Icon=keyof typeof paths
+export const icon=(name:Icon)=>`<svg aria-hidden="true" viewBox="0 0 24 24" fill="${name==='play'?'currentColor':'none'}" stroke="currentColor" stroke-width="${name==='pause'?4:1.8}" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[name]}"/></svg>`
+export const $=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T
+export const input=(id:string)=>$<HTMLInputElement>(id)
+export const select=(id:string)=>$<HTMLSelectElement>(id)
+export const dialog=(id:string)=>$<HTMLDialogElement>(id)
+export const button=(id:string)=>$<HTMLButtonElement>(id)
+export const esc=(s:unknown)=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;')
+export const tool=(id:string,name:Icon,title:string,label='')=>`<button id="${id}" title="${title}" aria-label="${title}">${icon(name)}${label}</button>`
+export const active=(id:string,on:boolean)=>$(id).setAttribute('aria-pressed',String(on))
+export const set=(id:string,text:string)=>{const node=$(id);if(node.textContent!==text) node.textContent=text}
+let messageTimer=0
+export function tell(message:string,err=false) {
+  const t=$('toast')
+  t.textContent=message
+  t.classList.toggle('problem',err)
+  t.hidden=false
+  clearTimeout(messageTimer)
+  messageTimer=window.setTimeout(()=>t.hidden=true,err?9300:3600)
+}
+export const problem=(e:unknown)=>{
+  if(e instanceof DOMException&&e.name==='AbortError') return
+  console.error(e)
+  tell(e instanceof Error?e.message:String(e),true)
+}
+export function saveBlob(blob:Blob,name:string) {
+  const link=document.createElement('a')
+  link.href=URL.createObjectURL(blob)
+  link.download=name.replace(/[\\/:*?"<>|]/g,'_')
+  document.body.append(link)
+  link.click()
+  link.remove()
+  setTimeout(()=>URL.revokeObjectURL(link.href),30000)
+}
+const scoreTypes='.gp,.gpx,.gp3,.gp4,.gp5,.gp7,.gp8,.musicxml,.xml,.mxl'
+const audioTypes='.wav,.mp3,.flac,.m4a,.ogg,.opus,.aac,.webm'
+const tab=(id:string,name:Icon,label:string)=>`<button data-panel="${id}">${icon(name)}<span>${label}</span></button>`
+export function shell(){
+  const drag='data-tauri-drag-region'
+  $('studio').innerHTML=`
+  <header ${drag}>
+    <div class="brand" ${drag}><img src="/fretline.svg" alt="" ${drag}><span ${drag}>Fretline</span></div>
+    <div class="song" ${drag}><h1 id="title" ${drag}>Fretline</h1>
+      <div class="sub" ${drag}><span id="artist" ${drag}></span><span id="source" ${drag}></span><span id="bpm" ${drag}></span></div>
+    </div>
+    <div class="actions" ${drag}>
+      <button id="live" title="Set up an instrument input"><i></i><span>Input off</span></button>
+      <button id="open">${icon('open')}Open files</button>
+      ${tool('help','help','Keyboard shortcuts and help')}
+      <div class="win" id="winControls" hidden>${tool('winMin','minus','Minimize')}${tool('winMax','winMax','Maximize')}${tool('winClose','close','Close')}</div>
+    </div>
+  </header>
+  <section class="work">
+    <section class="sheet">
+      <div class="toolbar">
+        <div class="pick"><select id="part" aria-label="Practice part"></select></div>
+        <span id="tuning"></span>
+        <div class="spacer"></div>
+        <div class="segmented">${tool('scroll','scroll','Horizontal scrolling tab','Scroll')}${tool('page','page','Page view','Page')}</div>
+        <button id="staff" title="Show standard notation too">Notation</button><button id="boardToggle" title="Show where the notes sit on the neck">Fretboard</button>
+        <div class="zoomer">${tool('smaller','zoomOut','Zoom out')}<span id="zoom">125%</span>${tool('larger','zoomIn','Zoom in')}</div>
+      </div>
+      <div class="surface" id="surface">
+        <div id="score"></div><div id="draft" hidden></div>
+        <div id="empty" hidden><b>Start from this recording</b><span>Create a guitar or bass draft, make a chord chart, or add a tab you have.</span>
+        <div class="row"><button id="goDraft" class="primary">Create draft</button><button id="goTab">Attach tab</button></div></div>
+        <div id="hud" hidden><div class="streak"><b id="hudStreak">0</b><span>streak</span><em id="hudMult"></em></div><div id="hudTrail" title="Your last notes"></div><div class="tally"><b id="hudScore">0</b><span id="hudAcc"></span></div></div>
+        <div id="feedback" role="status"></div><div id="results" hidden></div>
+      </div>
+      <div id="board" hidden></div>
+      <div class="readout">
+        <span id="bar"></span><div class="dots" id="pulse"></div><span class="spacer"></span><span id="next"></span>
+      </div>
+    </section>
+    <aside id="tools">
+      <div class="tabs">${tab('mix','mix','Mix')}${tab('sync','sync','Sync')}${tab('draft','draft','Draft')}${tab('input','mic','Input')}</div>
+      <div id="panel"></div>
+    </aside>
+  </section>
+  <footer>
+    <div class="timeline"><time id="elapsed">0:00</time>
+      <div id="wavearea"><canvas id="wave"></canvas><div id="loopSpan"></div><div id="head"></div>
+        <input id="seek" type="range" aria-label="Seek recording" min="0" max="20" step="0.001" value="0">
+        <span id="tip" hidden></span></div>
+      <time id="duration">0:20</time>
+    </div>
+    <div class="transport">
+      <div class="controls">${tool('home','home','Start (Home)')}${tool('back','prev','Previous bar (Left)')}${tool('play','play','Play or pause (Space)')}${tool('forward','next','Next bar (Right)')}</div>
+      <div class="modules">
+        <div class="control"><label for="rate">Speed</label><div>${tool('slower','minus','Slower (−)')}<button id="rate" title="Reset speed">100%</button>${tool('faster','plus','Faster (+)')}</div></div>
+        <div class="control"><label for="shift">Pitch</label><div>${tool('down','minus','Down a semitone')}<button id="shift" title="Reset pitch">0 st</button>${tool('up','plus','Up a semitone')}</div></div>
+        <div class="control"><label for="repeat">Loop</label><div><button id="pointA" title="Set loop start here ([)">A</button>${tool('repeat','loop','Toggle loop (L)')}<button id="pointB" title="Set loop end here (])">B</button></div></div>
+      </div>
+      <div class="volume">${tool('mute','audio','Mute playback (M)')}<input type="range" id="volume" aria-label="Playback volume" value="68" min="0" max="100"></div>
+    </div>
+  </footer>
+  <div id="toast" role="status" hidden></div>
+  <div id="drop" hidden><div>${icon('download')}<b>Drop a tab, a recording or both</b></div></div>
+  <div id="busy" hidden><div class="wait"><b id="status"></b><progress id="progress" max="1"></progress><button id="cancel">Cancel</button></div></div>
+  <input id="addAudio" type="file" accept="${audioTypes}" hidden>
+  <input id="addTab" type="file" accept="${scoreTypes}" hidden>
+  <dialog id="openDlg">
+    <form method="dialog"><h2>Open a song</h2><button aria-label="Close">${icon('close')}</button></form>
+    <p>Choose a tab, a recording or both. You can also drop files onto the player.</p>
+    <button class="filebox" id="pickTab">${icon('track')}<span>Guitar Pro or MusicXML<small id="tabName">GP3–8, GPX, XML, MXL</small></span>${icon('plus')}</button>
+    <input type="file" id="tabFile" hidden accept="${scoreTypes}">
+    <button class="filebox" id="pickAudio">${icon('sync')}<span>Recording<small id="audioName">WAV, FLAC, MP3 and other supported audio</small></span>${icon('plus')}</button>
+    <input type="file" id="audioFile" hidden accept="${audioTypes}">
+    <p class="fine">Files stay on this PC. Use music you have permission to practise with.</p>
+    <div class="row"><button id="demo">Try the demo</button><span class="spacer"></span><button class="primary" id="load" disabled>Open song ${icon('arrow')}</button></div>
+  </dialog>
+  <dialog id="helpDlg"><form method="dialog"><h2>Practising with Fretline</h2><button aria-label="Close">${icon('close')}</button></form>
+    <p>Open a tab to hear a synthesized arrangement. Add the matching recording in Mix. Check the alignment in Sync. If you only have audio, start in Draft.</p>
+    <p>Click a beat to seek. Set A and B as you listen, then use Loop to repeat that section. Change the speed without changing the tuning. Pitch moves the recording and expected input in semitones.</p>
+    <div class="keys">${[['Play or pause','Space'],['Previous / next bar','←   →'],['Start','Home'],['Set A / B','[   ]'],['Loop','L'],['Slower / faster','−   +'],['Mute','M'],['Open files','Ctrl O'],['Skip wait target','Enter']].map(([text,key])=>`<div>${text}<kbd>${key}</kbd></div>`).join('')}</div>
+    <p class="fine">Fretline 0.1.1 · Runs entirely on this PC<br>Music notation by alphaTab. Time and pitch by Signalsmith Stretch. See the included notices for licences.</p>
+  </dialog>`
+}
+export function drawWave(data:Float32Array, duration:number, bars:number[],pins:number[]) {
+  const canvas=$<HTMLCanvasElement>('wave'), r=window.devicePixelRatio
+  const w=canvas.width=Math.round(canvas.clientWidth*r),h=canvas.height=Math.round(canvas.clientHeight*r)
+  const ctx=canvas.getContext('2d')!
+  if(!w||!h||!duration) return
+  ctx.fillStyle='#ffffff1c'
+  for(const s of bars) if(s>=0&&s<duration) ctx.fillRect(Math.round(s/duration*w),0,1,h)
+  ctx.fillStyle='#8f8d96'
+  // Thin rounded bars; the played part is tinted by a CSS blend layer on #head.
+  const step=Math.max(3,Math.round(r*4)),width=Math.max(1,step-Math.round(r*2))
+  ctx.beginPath()
+  for(let i=0;i<w;i+=step){
+    const v=data[Math.floor(i/w*data.length)]||0
+    const a=Math.max(r*2,v*h*0.82)
+    ctx.roundRect(i,(h-a)/2,width,a,width/2)
+  }
+  ctx.fill()
+  ctx.fillStyle='#ffb648'
+  for(const s of pins) ctx.fillRect(Math.round(s/duration*w)-r,0,2*r,7*r)
+}
+export function hoverWave(){
+  const s=input('seek')
+  s.onpointermove=e=>{
+    const b=s.getBoundingClientRect(),ratio=clamp((e.clientX-b.x)/b.width,0,1)
+    const tip=$('tip')
+    tip.hidden=false; tip.style.left=ratio*100+'%'
+    tip.textContent=clock(+s.max*ratio,true)
+  }
+  s.onpointerleave=()=>$('tip').hidden=true
+}

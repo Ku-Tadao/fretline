@@ -1,0 +1,38 @@
+import './theme.css'
+import { getCurrentWindow } from '@tauri-apps/api/window'
+import { $,shell,problem } from './ui'
+import { Studio } from './studio'
+import { autoSync,split,syncPanel } from './analysis'
+import { draftKey,draftPanel,draftRefresh,draftTick,setupDraftView } from './draft'
+import { boardRefresh,boardTick } from './fretboard'
+import { inputPanel,liveHooks } from './live'
+
+shell()
+window.addEventListener('unhandledrejection',e=>problem(e.reason))
+const app=new Studio({
+  panel(app,p){
+    if(p==='sync'){syncPanel(app);return true}
+    if(p==='draft') return draftPanel(app)
+    if(p==='input') return inputPanel(app)
+    return false
+  },
+  refresh(app){draftRefresh(app);boardRefresh(app)},
+  tick(app,time,follow){draftTick(app,time,follow);boardTick(app,time);liveHooks.tick(app,time)},
+  async play(app){liveHooks.play(app);return false},
+  seek:app=>liveHooks.seek(app),
+  change:app=>liveHooks.seek(app),
+  pause:app=>liveHooks.pause(app),
+  key:(app,k)=>liveHooks.key(app,k)||draftKey(app,k),
+  match:autoSync,
+  split
+})
+setupDraftView(app)
+// Custom title bar: the header is the drag region, these are the window buttons.
+if('__TAURI_INTERNALS__' in window){
+  const win=getCurrentWindow()
+  $('winControls').hidden=false
+  $('winMin').onclick=()=>void win.minimize()
+  $('winMax').onclick=()=>void win.toggleMaximize()
+  $('winClose').onclick=()=>void win.close()
+}
+void liveHooks.init()

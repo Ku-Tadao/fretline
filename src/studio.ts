@@ -1,0 +1,432 @@
+import { Transport,channels,mix,peaks,type Mixer } from './audio'
+import { demoChart,demoStems } from './demo'
+import { clock,clamp,loadTab,mapTime,indexAt,pitchName,targets,synthesize,type Bar,type Chart,type Draft,
+  type Anchor,type Stereo,type Target } from './music'
+import { Engraving } from './notation'
+import { $,active,button,dialog,drawWave,esc,hoverWave,icon,input,problem,select,set,tell,tool } from './ui'
+
+export type Song={
+  chart?:Chart; title:string; artist:string; tab?:File; audio?:File; demo?:boolean; data:Stereo; mixer:Mixer;
+  track:number; soloGuide:boolean; anchors:Anchor[]; nudge:number; draft?:Draft; useDraft:boolean; id?:string
+}
+export type Panel='mix'|'sync'|'input'|'draft'
+export type Hooks={
+  activate?:(app:Studio)=>void
+  panel?:(app:Studio,p:Panel)=>boolean
+  refresh?:(app:Studio)=>void
+  tick?:(app:Studio,time:number,follow:boolean)=>void
+  seek?:(app:Studio)=>void
+  play?:(app:Studio)=>Promise<boolean>
+  pause?:(app:Studio)=>void
+  change?:(app:Studio)=>void
+  key?:(app:Studio,key:string)=>boolean
+  match?:(app:Studio)=>Promise<void>
+  split?:(app:Studio)=>void
+}
+const filename=(s:string)=>s.replace(/\.[^.]+$/,'')
+const colors=['#ffb648','#ff8a6b','#7cc0ff','#f291c4','#b9a2ff','#8be3b5']
+const tabExt=/\.(?:gp[34578x]?|musicxml|mxl|xml)$/i
+const audioExt=/\.(?:mp3|wav|flac|ogg|m4a|aac|webm|opus)$/i
+
+export class Studio {
+  audio=new Transport()
+  score=new Engraving($('score'))
+  song!:Song
+  bars:Bar[]=[]
+  events:Target[]=[]
+  waveData=new Float32Array(0)
+  selected:Panel='mix'
+  private frameTime=-1
+  private beat=-1
+  private barIndex=-1
+  private eventIndex=-2
+  private job?:AbortController
+  private viewPlaying=false
+  private lastVolume=0.68
+  private mixing=0
+  constructor(public hooks:Hooks={}){
+    this.bind()
+    this.score.onSeek=s=>this.seek(this.toAudio(s))
+    this.score.onError=e=>tell('Could not render this part. '+e,true)
+    this.hooks.activate?.(this)
+    this.demo()
+    new ResizeObserver(()=>this.draw()).observe($('wavearea'))
+    requestAnimationFrame(this.frame)
+  }
+  get draft() { return this.song?.useDraft?this.song.draft:undefined }
+  get part() { return this.song?.chart?.parts[this.song.track] }
+  get busy(){ return !!this.job }
+  toScore(time:number){
+    if(this.draft||!this.song.chart) return time
+    return mapTime(this.song.anchors,time-this.song.nudge,true)
+  }
+  toAudio(time:number){
+    if(this.draft||!this.song.chart) return time
+    return mapTime(this.song.anchors,time)+this.song.nudge
+  }
+  progress(name:string,p?:number) {
+    set('status',name)
+    const bar=$<HTMLProgressElement>('progress')
+    if(p==null) bar.removeAttribute('value')
+    else bar.value=clamp(p,0,1)
+  }
+  async task<T>(name:string,run:(signal:AbortSignal)=>Promise<T>):Promise<T|undefined>{
+    if(this.busy) return
+    const ctrl=new AbortController()
+    this.job=ctrl
+    this.pause()
+    this.progress(name)
+    $('busy').hidden=false
+    try { return await run(ctrl.signal) }
+    catch(e){ if(!ctrl.signal.aborted) problem(e) }
+    finally{this.job=undefined;$('busy').hidden=true}
+  }
+  demo(){
+    const chart=demoChart()
+    const mixer=channels(demoStems(chart))
+    this.install({chart,title:chart.score.title,artist:'Fretline',demo:true,track:0,
+      data:mix(mixer),mixer,nudge:0,anchors:[],useDraft:false,soloGuide:false})
+  }
+  install(next:Song){
+    this.pause()
+    this.mixing++
+    this.song=next
+    this.selected=next.chart||next.draft?'mix':'draft'
+    this.audio.update({speed:1,shift:0})
+    this.audio.setAudio(Object.keys(next.mixer).length?mix(next.mixer):next.data)
+    this.waveData=peaks(next.data)
+    this.refresh()
+  }
+  async open(tab?:File,audio?:File,align=true){
+    if(!tab&&!audio) return
+    const old=this.song
+    const result=await this.task('Opening your song…',async signal=>{
+      const chart=tab?loadTab(new Uint8Array(await tab.arrayBuffer())):undefined
+      signal.throwIfAborted()
+      const track=chart?.preferred||0
+      let data:Stereo
+      if(audio) data=await this.audio.decode(audio)
+      else if(chart){
+        this.score.render(chart,track)
+        data=await this.guide(chart,null,signal)
+      } else throw Error('Choose a tab or a recording.')
+      signal.throwIfAborted()
+      this.install({chart,tab,audio,data,mixer:{},title:chart?.score.title?.trim()||filename((tab||audio)!.name),
+        artist:chart?.score.artist?.trim()||'',track,nudge:0,anchors:[],useDraft:false,soloGuide:false})
+      return true
+    })
+    if(!result&&this.song===old) this.refresh()
+    if(result&&tab&&audio&&align) await this.hooks.match?.(this)
+  }
+  private guide(chart:Chart,solo:number|null,signal:AbortSignal){
+    this.progress('Rendering the arrangement…',0)
+    return synthesize(this.score.api,chart.duration,solo,f=>this.progress('Rendering the arrangement…',f),signal)
+  }
+  async renderGuide(solo:boolean,track=this.song.track){
+    const s=this.song
+    if(!s.chart) return
+    const data=await this.task('Rendering guide…',signal=>this.guide(s.chart!,solo?track:null,signal))
+    if(!data) {select('part').value=String(s.track);return}
+    s.track=track
+    s.soloGuide=solo
+    s.data=data
+    this.audio.setAudio(data,true)
+    this.waveData=peaks(data)
+    this.refresh()
+  }
+  async remix(){
+    const n=++this.mixing
+    const running=this.audio.playing
+    const data=mix(this.song.mixer)
+    this.audio.setAudio(data,true)
+    if(running&&n===this.mixing) await this.play()
+  }
+  async switchTrack(value:string){
+    const s=this.song
+    this.pause()
+    if(value==='draft') s.useDraft=true
+    else {
+      if(s.soloGuide&&s.track!==+value) {
+        await this.renderGuide(true,+value)
+        return
+      }
+      s.useDraft=false;s.track=+value
+    }
+    this.refresh()
+  }
+  refresh(){
+    const s=this.song, chart=s.chart
+    set('title',s.title)
+    $('title').title=s.title
+    set('artist',s.artist)
+    set('source',s.demo?'Demo · 3 stems':s.audio?filename(s.audio.name)===s.title?'Recording':s.audio.name:'Tab playback')
+    $('source').title=s.audio?.name||s.tab?.name||''
+    const parts=select('part')
+    parts.replaceChildren()
+    chart?.parts.forEach((p,i)=>parts.add(new Option(p.name,String(i))))
+    if(s.draft) parts.add(new Option(s.draft.kind==='chords'?'Chord chart':s.draft.kind==='bass'?'Bass draft':'Guitar draft','draft'))
+    if(!parts.options.length) parts.add(new Option('Recording','0'))
+    parts.value=this.draft?'draft':String(s.track)
+    parts.disabled=parts.options.length<=1
+    $('score').hidden=!chart||!!this.draft
+    $('draft').hidden=!this.draft
+    $('empty').hidden=!!chart||!!this.draft
+    for(const id of ['scroll','page','smaller','larger']) button(id).disabled=!chart&&!this.draft
+    button('staff').disabled=!chart||!!this.draft||!this.part?.tuning.length||this.part.drums
+    this.bars=chart?.bars||[]
+    this.events=this.part?targets(this.part.notes):[]
+    this.hooks.refresh?.(this)
+    const tuning=this.draft?.tuning||this.part?.tuning||[]
+    const capo=this.draft?.capo??this.part?.capo??0
+    set('tuning',tuning.map(n=>pitchName(n,false)).join('  ')+(capo?'   ·   Capo '+capo:''))
+    $('tuning').title=tuning.map(n=>pitchName(n)).join(' ')
+    this.renderSheet()
+    this.panel()
+    this.hooks.change?.(this)
+    this.updateControls()
+    this.draw()
+    this.paint(true)
+  }
+  renderSheet() {
+    if(this.song.chart&&!this.draft) this.score.render(this.song.chart,this.song.track)
+    active('scroll',!this.score.page);active('page',this.score.page);active('staff',this.score.staff)
+    set('zoom',Math.round(this.score.zoom*100)+'%')
+    this.frameTime=-1;this.barIndex=-1;this.eventIndex=-2;this.beat=-1
+    set('bar',''); set('bpm','');set('next','');$('pulse').replaceChildren()
+    if(this.draft) this.hooks.refresh?.(this)
+  }
+  draw(){
+    if(!this.song) return
+    drawWave(this.waveData,this.audio.duration,this.bars.map(b=>this.toAudio(b.start)),
+      this.draft?[]:this.song.anchors.map(a=>a[1]+this.song.nudge))
+  }
+  panel(panel:Panel=this.selected) {
+    this.selected=panel
+    for(const b of document.querySelectorAll<HTMLElement>('[data-panel]')) b.setAttribute('aria-pressed',String(b.dataset.panel===panel))
+    $('panel').scrollTop=0
+    if(panel==='mix') this.mixerPanel()
+    else if(!this.hooks.panel?.(this,panel)) $('panel').replaceChildren()
+  }
+  private mixerPanel(){
+    const {song:s}=this,entries=Object.entries(s.mixer)
+    const studio=entries.length>0
+    $('panel').innerHTML=`
+      <div class="row"><h2>${studio?'Stem mixer':s.audio?'Recording':'Tab playback'}</h2><div class="spacer"></div>${studio?'<button id="resetMix">Reset</button>':''}</div>
+      ${entries.map(([name,c],i)=>`<div class="channel" style="--tone:${colors[i%colors.length]}">
+        <div class="row"><i></i><b>${esc(name)}</b><button id="m${i}" aria-label="Mute ${esc(name)}" title="Mute ${esc(name)}" aria-pressed="${c.muted}">M</button>
+          <button id="s${i}" class="solo" aria-label="Solo ${esc(name)}" title="Solo ${esc(name)}" aria-pressed="${c.solo}">S</button></div>
+        <div class="row"><input class="grow" type="range" min="0" max="120" id="v${i}" value="${Math.round(c.volume*100)}" aria-label="${esc(name)} volume">
+          <small id="vol${i}">${Math.round(c.volume*100)}%</small></div></div>`).join('')}
+      ${studio?'<small>M mutes a part. S plays it solo. You can solo several parts together.</small>':''}
+      ${s.demo?`<hr><div class="stack"><h3>Play your own song</h3><p>Open a Guitar Pro or MusicXML tab, a recording, or both together.</p><button id="own">${icon('open')} Choose files</button></div>`:
+      `${s.audio?(studio?'':`<p>Separate guitar, bass, vocals, drums, piano and the remaining mix on this PC.</p>
+       <button class="primary" id="separate">${icon('mix')}Separate stems</button>
+       <label>Processor<select id="processor"><option value="auto">GPU if available</option><option value="cpu">CPU</option></select></label>`):
+       `<p>Playing a synthesized guide from the imported tab.</p>
+        <button id="soloGuide" aria-pressed="${s.soloGuide}">${s.soloGuide?'Play all parts':'Solo selected part'}</button>`}
+       <hr><div class="stack">${tool('attach','sync',s.audio?'Replace recording':'Attach recording',s.audio?'Replace recording':'Attach recording')}
+       ${s.chart?'':tool('attachTab','track','Attach tab','Attach tab')}</div>`}`
+    if(s.demo) $('own').onclick=()=>$('open').click()
+    else {
+      $('attach').onclick=()=>input('addAudio').click()
+      if(!s.chart) $('attachTab').onclick=()=>input('addTab').click()
+      if(!s.audio) $('soloGuide').onclick=()=>void this.renderGuide(!s.soloGuide)
+      else if(!studio) $('separate').onclick=()=>this.hooks.split?.(this)
+    }
+    if(!studio) return
+    const changed=()=>{this.mixerPanel(); void this.remix().catch(problem)}
+    $('resetMix').onclick=()=>{
+      entries.forEach(([,c])=>{c.solo=false;c.muted=false;c.volume=1})
+      changed()
+    }
+    entries.forEach(([,c],i)=>{
+      $('m'+i).onclick=()=>{c.muted=!c.muted;if(c.muted)c.solo=false;changed()}
+      $('s'+i).onclick=()=>{c.solo=!c.solo;if(c.solo)c.muted=false;changed()}
+      input('v'+i).oninput=()=>set('vol'+i,input('v'+i).value+'%')
+      input('v'+i).onchange=()=>{c.volume=+input('v'+i).value/100;void this.remix().catch(problem)}
+    })
+  }
+  updateControls(){
+    const a=this.audio
+    input('seek').max=String(a.duration)
+    set('duration',clock(a.duration));set('rate',Math.round(a.speed*100)+'%');set('shift',(a.shift>0?'+':'')+a.shift+' st')
+    active('repeat',a.loop)
+    $('pointA').title='Set start · '+clock(a.a,true)+' ( [ )'
+    $('pointB').title='Set end · '+clock(a.b,true)+' ( ] )'
+    const loop=$('loopSpan')
+    loop.hidden=!a.loop
+    loop.style.left=100*a.a/a.duration+'%'
+    loop.style.width=100*(a.b-a.a)/a.duration+'%'
+    button('slower').disabled=a.speed<=0.5
+    button('faster').disabled=a.speed>=1.5
+    button('up').disabled=a.shift>=12
+    button('down').disabled=a.shift<=-12
+    input('volume').value=String(Math.round(a.volume*100));active('mute',!a.volume)
+  }
+  async play(){
+    try{
+      if(this.busy) return
+      if(await this.hooks.play?.(this)) return
+      await this.audio.play()
+    } catch(e){problem(e)}
+  }
+  pause(){
+    this.audio.pause()
+    this.hooks.pause?.(this)
+  }
+  seek(seconds:number){
+    if(!Number.isFinite(seconds)) return
+    if(this.audio.loop&&(seconds<this.audio.a||seconds>=this.audio.b)) this.audio.update({loop:false})
+    this.audio.seek(seconds)
+    this.hooks.seek?.(this)
+    this.paint(true)
+    this.updateControls()
+  }
+  jump(n:number){
+    const t=this.audio.position
+    const k=indexAt(this.bars,this.toScore(t+0.01),b=>b.start)
+    const i=n<0&&k>=0&&t-this.toAudio(this.bars[k].start)>0.35?k:k+n
+    this.seek(this.bars.length?this.toAudio(this.bars[clamp(i,0,this.bars.length-1)].start):t+n*5)
+  }
+  private paint(follow=false) {
+    if(!this.song) return
+    const a=this.audio,t=a.position
+    if(a.playing!==this.viewPlaying){
+      this.viewPlaying=a.playing
+      $('play').innerHTML=icon(a.playing?'pause':'play')
+      $('play').setAttribute('aria-label',a.playing?'Pause':'Play')
+    }
+    if(!follow&&this.frameTime===t) return
+    this.frameTime=t
+    set('elapsed',clock(t))
+    input('seek').value=String(t)
+    $('head').style.left=(t/Math.max(0.001,a.duration)*100)+'%'
+    const s=this.toScore(t)
+    if(this.song.chart&&!this.draft) this.score.locate(s,follow||a.playing)
+    const i=Math.max(0,indexAt(this.bars,s,b=>b.start))
+    const b=this.bars[i]
+    if(b){
+      if(i!==this.barIndex){
+        this.barIndex=i;this.beat=-1
+        set('bar',`Bar ${b.no+1} / ${this.bars.at(-1)!.no+1}`+(b.section?' · '+b.section:''))
+        set('bpm',Math.round(b.bpm)+' BPM')
+        $('pulse').innerHTML='<i></i>'.repeat(clamp(b.beats,0,16))
+      }
+      const beat=clamp(Math.floor((s-b.start)/(b.end-b.start)*b.beats),0,b.beats-1)
+      if(this.beat!==beat){
+        this.beat=beat
+        Array.from($('pulse').children).forEach((dot,k)=>dot.classList.toggle('current',k===beat))
+      }
+    }
+    const idx=indexAt(this.events,s+0.006,n=>n.time)
+    if(idx!==this.eventIndex||follow){
+      this.eventIndex=idx
+      const target=this.events[Math.max(0,idx)]
+      if(target){
+        const n=target.plucks[0],names=target.chord||target.pitches.map(p=>pitchName(p+a.shift)).join(' · ')
+        set('next',names+(n?.string&&target.pitches.length===1?`    /    String ${n.string} · ${n.fret===0?'Open':'Fret '+n.fret}`:''))
+      } else set('next','')
+    }
+  }
+  private frame=()=>{
+    requestAnimationFrame(this.frame)
+    const a=this.audio
+    if(!this.song) return
+    const time=a.position
+    this.hooks.tick?.(this,time,a.playing||this.frameTime!==time)
+    // Let wait mode claim a final note even when the frame lands at EOF.
+    if(a.playing&&!a.loop&&time>=a.duration) this.pause()
+    this.paint()
+  }
+  private adjust(setting:'speed'|'shift',amount:number){
+    const a=this.audio
+    if(setting==='speed') a.update({speed:amount?clamp(Math.round((a.speed+amount)*100)/100,0.5,1.5):1})
+    else a.update({shift:amount?clamp(a.shift+amount,-12,12):0})
+    this.hooks.seek?.(this)
+    this.updateControls()
+    this.paint(true)
+  }
+  private mark(start:boolean){
+    const a=this.audio,p=a.position
+    if(start) {
+      if(p>a.duration-0.08) return tell('Choose a start before the end of the recording.',true)
+      a.update({a:p,b:p>=a.b-0.08?a.duration:a.b})
+      if(a.loop) this.hooks.seek?.(this)
+      tell('Loop starts at '+clock(p,true))
+    } else {
+      if(p<=a.a+0.08) return tell('Set the end after point A.',true)
+      a.update({b:p,loop:true})
+      this.hooks.seek?.(this)
+      tell('Looping '+clock(a.a,true)+' – '+clock(a.b,true))
+    }
+    this.updateControls()
+  }
+  private bind(){
+    const on=(id:string,fn:()=>void)=>$(id).onclick=fn
+    for(const b of document.querySelectorAll<HTMLElement>('[data-panel]')) b.onclick=()=>this.panel(b.dataset.panel as Panel)
+    on('live',()=>this.panel('input'));on('help',()=>dialog('helpDlg').showModal())
+    on('toast',()=>$('toast').hidden=true)
+    on('cancel',()=>this.job?.abort())
+    on('play',()=>this.audio.playing?this.pause():void this.play())
+    on('home',()=>this.seek(this.audio.loop?this.audio.a:0))
+    on('back',()=>this.jump(-1));on('forward',()=>this.jump(1))
+    on('page',()=>{this.score.page=true;this.renderSheet()})
+    on('scroll',()=>{this.score.page=false;this.renderSheet()})
+    on('staff',()=>{this.score.staff=!this.score.staff;this.renderSheet()})
+    const zoom=(d:number)=>{this.score.zoom=clamp(this.score.zoom+d,0.75,2);this.renderSheet()}
+    on('larger',()=>zoom(0.125));on('smaller',()=>zoom(-0.125))
+    on('slower',()=>this.adjust('speed',-0.05));on('faster',()=>this.adjust('speed',0.05));on('rate',()=>this.adjust('speed',0))
+    on('down',()=>this.adjust('shift',-1));on('up',()=>this.adjust('shift',1));on('shift',()=>this.adjust('shift',0))
+    on('pointA',()=>this.mark(true));on('pointB',()=>this.mark(false))
+    on('repeat',()=>{this.audio.update({loop:!this.audio.loop});this.hooks.seek?.(this);this.updateControls()})
+    on('mute',()=>{if(this.audio.volume)this.lastVolume=this.audio.volume;this.audio.setVolume(this.audio.volume?0:this.lastVolume);this.updateControls()})
+    select('part').onchange=()=>void this.switchTrack(select('part').value)
+    input('volume').oninput=()=>{this.audio.setVolume(+input('volume').value/100);this.updateControls()}
+    input('seek').oninput=()=>this.seek(+input('seek').value)
+    hoverWave()
+    on('goTab',()=>input('addTab').click());on('goDraft',()=>this.panel('draft'))
+    for(const id of ['addAudio','addTab']){
+      input(id).onchange=()=>{
+        const file=input(id).files?.[0]
+        if(file) void this.open(id==='addTab'?file:this.song.tab,id==='addAudio'?file:this.song.audio)
+        input(id).value=''
+      }
+    }
+    const fileChange=()=>{
+      const tab=input('tabFile').files?.[0], rec=input('audioFile').files?.[0]
+      set('tabName',tab?.name||'GP3–8, GPX, XML, MXL')
+      set('audioName',rec?.name||'WAV, FLAC, MP3 and other supported audio')
+      $('pickTab').classList.toggle('loaded',!!tab)
+      $('pickAudio').classList.toggle('loaded',!!rec)
+      button('load').disabled=!tab&&!rec
+    }
+    input('tabFile').onchange=input('audioFile').onchange=fileChange
+    on('pickTab',()=>input('tabFile').click());on('pickAudio',()=>input('audioFile').click())
+    on('open',()=>{input('tabFile').value=input('audioFile').value='';fileChange();dialog('openDlg').showModal()})
+    on('load',()=>{dialog('openDlg').close();void this.open(input('tabFile').files?.[0],input('audioFile').files?.[0])})
+    on('demo',()=>{dialog('openDlg').close();this.demo()})
+    window.addEventListener('dragover',e=>{e.preventDefault();if(!this.busy)$('drop').hidden=false})
+    window.addEventListener('dragleave',e=>{if(!e.relatedTarget)$('drop').hidden=true})
+    window.addEventListener('drop',e=>{
+      e.preventDefault();$('drop').hidden=true
+      const files=Array.from(e.dataTransfer?.files||[])
+      const tab=files.find(f=>tabExt.test(f.name)),rec=files.find(f=>audioExt.test(f.name))
+      if(!files.length||files.length!==Number(!!tab)+Number(!!rec)) return tell('Drop one tab, one recording, or one of each.',true)
+      dialog('openDlg').close()
+      void this.open(tab,rec)
+    })
+    window.addEventListener('keydown',e=>{
+      const k=e.key.toLowerCase()
+      if(document.querySelector('dialog[open]'))return
+      if(this.busy){if(k==='escape')this.job?.abort();return}
+      if(e.ctrlKey&&k==='o'){e.preventDefault();$('open').click();return}
+      if(e.ctrlKey||e.altKey||e.metaKey)return
+      if(e.target instanceof HTMLInputElement||e.target instanceof HTMLSelectElement){
+        if(k!==' '||e.target instanceof HTMLSelectElement||e.target.type!=='range')return
+      }
+      if(this.hooks.key?.(this,k)){e.preventDefault();return}
+      const id=({' ':'play','home':'home','arrowleft':'back','arrowright':'forward','[':'pointA',']':'pointB',l:'repeat','-':'slower','+':'faster','=':'faster',m:'mute','?':'help'} as Record<string,string>)[k]
+      if(id&&!e.repeat){e.preventDefault();$(id).click()}
+    })
+  }
+}
