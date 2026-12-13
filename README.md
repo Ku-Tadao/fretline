@@ -101,7 +101,7 @@ Fret positions are chosen automatically and match what the tab's author wrote ab
 - **Strummed guitar gives no usable single-note draft.** Use the chord chart; the app doesn't suggest that by itself yet.
 - **Fast repeated bass notes at the same pitch can merge** into one, and **very fast songs can be detected at half tempo**. Fix tempo and bar 1 in the Draft panel.
 - **Chord charts** only know major and minor triads.
-- **Nothing is saved between sessions.** Sync points and drafts are lost when you open another song or close the app. Export drafts as MusicXML to keep them. The file rounds time to sixteenth notes and preserves chords, dotted rhythms and ties across bars on that grid. Keep the original recording separately.
+- **Songs are remembered on this PC only.** Fretline recognises a song by the contents of its files, not their location, and restores sync points, the A–B loop, speed, pitch, part, view, stem mix and an edited draft. It keeps the tab and a reference to the recording, never the audio itself. Stems are not kept; separate them again and your last mix comes back. If a recording was moved or deleted, open it again and its settings return. Export drafts as MusicXML to keep them elsewhere. The file rounds time to sixteenth notes and preserves chords, dotted rhythms and ties across bars on that grid.
 - **Windows only.**
 
 ## Build from source

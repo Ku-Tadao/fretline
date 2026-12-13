@@ -8,6 +8,7 @@ import { boardRefresh,boardTick } from './fretboard'
 import { inputPanel,liveHooks,practising } from './live'
 import { keepAwake } from './awake'
 import { sectionKey,sectionsRefresh,sectionsTick,setupSections } from './sections'
+import { setupRecent } from './recent'
 
 shell()
 window.addEventListener('unhandledrejection',e=>problem(e.reason))
@@ -35,6 +36,7 @@ const app=new Studio({
 })
 setupDraftView(app)
 setupSections(app)
+setupRecent(app)
 // Custom title bar: the header is the drag region, these are the window buttons.
 if('__TAURI_INTERNALS__' in window){
   const win=getCurrentWindow()

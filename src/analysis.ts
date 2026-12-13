@@ -3,6 +3,7 @@ import { channels,routed } from './audio'
 import { clock,indexAt,pin,type Anchor,type Stereo } from './music'
 import { $,button,esc,icon,input,problem,select,set,tell,tool } from './ui'
 import type { Studio } from './studio'
+import { restoreMix } from './recent'
 
 export async function split(app:Studio) {
   const processor=select('processor')?.value||'auto'
@@ -23,6 +24,7 @@ export async function split(app:Studio) {
   // Separation hears the full stereo image; the chosen side moves onto every stem.
   s.mixer=channels(result.data,s.route)
   s.route=undefined
+  restoreMix(s)
   await app.remix()
   app.panel('mix')
   tell('Six stems ready · '+result.device)

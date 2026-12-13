@@ -7,6 +7,7 @@ import { Highway } from './highway'
 import { TempoTrainer,trainerSettings } from './tempo-trainer'
 import { Overview } from './overview'
 import { $,active,button,dialog,drawWave,esc,hoverWave,icon,input,problem,select,set,tell,tool } from './ui'
+import { noteDrop,opened,pick,recall,recentList,songId } from './recent'
 
 export type Song={
   chart?:Chart; title:string; artist:string; tab?:File; audio?:File; demo?:boolean; study?:boolean; data:Stereo; mixer:Mixer;
@@ -124,13 +125,24 @@ export class Studio {
         this.score.render(chart,track)
         data=await this.guide(chart,null,signal)
       } else throw Error('Choose a tab or a recording.')
+      const id=await songId(tab,audio)
       signal.throwIfAborted()
+      // A song opened before comes back as it was left.
+      const st=recall(id)
+      if(st){this.highway.on=st.view==='3d';this.score.page=st.view==='page'}
       this.install({chart,tab,audio,data,mixer:{},title:chart?.score.title?.trim()||filename((tab||audio)!.name),
-        artist:chart?.score.artist?.trim()||'',track,nudge:0,anchors:[],useDraft:false,soloGuide:false})
-      return true
+        artist:chart?.score.artist?.trim()||'',track:st&&st.track<(chart?.parts.length||1)?st.track:track,
+        nudge:st?.nudge||0,anchors:st?.anchors||[],draft:st?.draft,useDraft:!!st?.draft&&st.useDraft,soloGuide:false,id})
+      if(st){
+        this.audio.update({speed:st.speed,shift:st.shift,a:st.a,b:Math.min(st.b,this.audio.duration),loop:st.loop})
+        this.hooks.seek?.(this)
+        this.updateControls()
+      }
+      return st?.anchors.length?'synced':'new'
     })
     if(!result&&this.song===old) this.refresh()
-    if(result&&tab&&audio&&align) await this.hooks.match?.(this)
+    if(result) await opened(this)
+    if(result==='new'&&tab&&audio&&align) await this.hooks.match?.(this)
   }
   private guide(chart:Chart,solo:number|null,signal:AbortSignal){
     this.progress('Rendering the arrangement…',0)
@@ -243,7 +255,7 @@ export class Studio {
         <small>Play only the left or right side, in both ears. Many recordings pan the guitars hard. Drafts and auto-align use the same side.</small></div>`:''}
       ${s.demo?`<hr><div class="stack">
         ${s.draft?'':`<button id="study">${icon('track')}${s.study?'Back to Copper Coast':'Try chord study'}</button>`}
-        <h3>Play your own song</h3><p>Open a Guitar Pro or MusicXML tab, a recording, or both together.</p><button id="own">${icon('open')} Choose files</button></div>`:
+        <h3>Play your own song</h3><p>Open a Guitar Pro or MusicXML tab, a recording, or both together.</p><button id="own">${icon('open')} Choose files</button>${recentList()}</div>`:
       `${s.audio?(studio?'':`<p>Separate guitar, bass, vocals, drums, piano and the remaining mix on this PC.</p>
        <button class="primary" id="separate">${icon('mix')}Separate stems</button>
        <label>Processor<select id="processor"><option value="auto">GPU if available</option><option value="cpu">CPU</option></select></label>`):
@@ -255,8 +267,8 @@ export class Studio {
       $('own').onclick=()=>$('open').click()
       if(!s.draft)$('study').onclick=()=>this.demo(!s.study)
     }else {
-      $('attach').onclick=()=>input('addAudio').click()
-      if(!s.chart) $('attachTab').onclick=()=>input('addTab').click()
+      $('attach').onclick=()=>void pick('addAudio')
+      if(!s.chart) $('attachTab').onclick=()=>void pick('addTab')
       if(!s.audio) $('soloGuide').onclick=()=>void this.renderGuide(!s.soloGuide)
       else if(!studio) $('separate').onclick=()=>this.hooks.split?.(this)
     }
@@ -489,7 +501,7 @@ export class Studio {
       button('load').disabled=!tab&&!rec
     }
     input('tabFile').onchange=input('audioFile').onchange=fileChange
-    on('pickTab',()=>input('tabFile').click());on('pickAudio',()=>input('audioFile').click())
+    on('pickTab',()=>void pick('tabFile'));on('pickAudio',()=>void pick('audioFile'))
     on('open',()=>{input('tabFile').value=input('audioFile').value='';fileChange();dialog('openDlg').showModal()})
     on('load',()=>{dialog('openDlg').close();void this.open(input('tabFile').files?.[0],input('audioFile').files?.[0])})
     on('demo',()=>{dialog('openDlg').close();this.demo()})
@@ -497,6 +509,7 @@ export class Studio {
     window.addEventListener('dragleave',e=>{if(!e.relatedTarget)$('drop').hidden=true})
     window.addEventListener('drop',e=>{
       e.preventDefault();$('drop').hidden=true
+      noteDrop(e.dataTransfer)
       const files=Array.from(e.dataTransfer?.files||[])
       const tab=files.find(f=>tabExt.test(f.name)),rec=files.find(f=>audioExt.test(f.name))
       if(!files.length||files.length!==Number(!!tab)+Number(!!rec)) return tell('Drop one tab, one recording, or one of each.',true)

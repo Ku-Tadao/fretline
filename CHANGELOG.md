@@ -15,6 +15,9 @@
 - Added section navigation. A list next to the bar number shows the Guitar Pro section markers once per pass through repeats. Pick one or press **Page Up / Page Down** to jump. **Loop this section** sets A and B to that section in the recording, respecting sync points. Add, rename or remove sections at the current bar, also in songs without markers. Fretline saves them locally per song.
 - Added a song overview strip under the waveform: one cell per bar, laid out on the recording clock, with section names, the A–B loop, the playhead and the current bar. Click a bar to seek; drag or Shift-click to loop bars. It is one Tab stop: arrow keys, Page Up/Down, Home and End move between bars, Enter seeks, and Shift loops. Each bar has a screen-reader label with its number, section and accuracy.
 - After a scored run, the overview colours each bar by accuracy. A loop pass or a later run replaces only the bars it judged. The map clears when you change song or part.
+- Fretline now remembers each song between sessions: sync points, A–B loop, speed, pitch, selected part, view (Scroll, Page or 3D), stem mix and an edited draft. Songs are recognised by a SHA-256 of their files' contents and names, so renaming a folder or moving a file keeps the settings. Settings use a versioned format; unreadable or older data is ignored.
+- Added **Recent songs** on the start panel and in Open files: the last 12 songs with part, tuning and when they were last opened. One click reopens a song; a moved or deleted recording gets a clear message. Forget one song or clear the list.
+- Only the tab and a file reference to the recording are stored, never audio or stems.
 
 ## 0.2.0 (3D highway)
 
