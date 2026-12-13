@@ -155,6 +155,7 @@ export function shell(){
     <p>Click a beat to seek. Set A and B as you listen, then use Loop to repeat that section. Open Trainer next to B to build up to a target speed over several passes. Pitch moves the recording and expected input in semitones.</p>
     <p>In 3D Highway, play the frets at the amber line. A hollow 0 is an open string. Linked frets form a chord. Follow each coloured ribbon until it ends. Click a fret to seek. Mirror reverses the lanes. Neck turns the stage into the guitar neck, frets left to right: the camera follows your hand, the shaded band is your hand position, and a blue line announces the next shift. Ghost outlines on the board show where your fingers go next. Left-handed flips the neck. Zoom changes how many seconds you can see ahead.</p>
     <div class="keys">${[['Play or pause','Space'],['Previous / next bar','←   →'],['Start','Home'],['Set A / B','[   ]'],['Loop','L'],['Slower / faster','−   +'],['Mute','M'],['Open files','Ctrl O'],['Skip wait target','Enter'],['Toggle 3D highway','H'],['Focus / restore tools','F / Esc'],['Previous / next 3D note',',   .']].map(([text,key])=>`<div>${text}<kbd>${key}</kbd></div>`).join('')}</div>
+    <label class="check"><input type="checkbox" id="awake" checked> Keep the screen awake while playing or listening in Wait and Score mode</label>
     <p class="fine">Fretline 0.2 · Runs entirely on this PC<br>Music notation by alphaTab. Time and pitch by Signalsmith Stretch. See the included notices for licences.</p>
   </dialog>`
 }

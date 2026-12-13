@@ -24,6 +24,7 @@ Press **Space** to play *Copper Coast*. For chords, click **Mix → Try chord st
 - **Split the song into stems.** Drums, bass, guitar, vocals, piano and the rest, separated on your GPU. Mute the guitar and play it yourself, or solo the bass to hear it clearly.
 - **No tab? Make a draft.** Fretline turns a bass line into tab, a single-note guitar part into tab, or a strummed song into a chord chart. Then fix it in the built-in editor and export it as MusicXML.
 - **Plug in and play.** Use an ASIO audio interface, a Rocksmith cable or other USB guitar cable, or a microphone. Wait mode stops the song at each note until you play it. Score mode rates each note as perfect, good or missed.
+- **No screen timeout mid-song.** The display stays awake while you play along or Wait/Score mode is listening, and can sleep again once you pause. Turn this off under **Help**.
 
 ## Install
 

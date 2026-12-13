@@ -5,7 +5,8 @@ import { Studio } from './studio'
 import { autoSync,split,syncPanel } from './analysis'
 import { draftKey,draftPanel,draftRefresh,draftTick,setupDraftView } from './draft'
 import { boardRefresh,boardTick } from './fretboard'
-import { inputPanel,liveHooks } from './live'
+import { inputPanel,liveHooks,practising } from './live'
+import { keepAwake } from './awake'
 
 shell()
 window.addEventListener('unhandledrejection',e=>problem(e.reason))
@@ -40,3 +41,4 @@ if('__TAURI_INTERNALS__' in window){
   $('winClose').onclick=()=>void win.close()
 }
 void liveHooks.init()
+keepAwake(()=>app.audio.playing||practising())

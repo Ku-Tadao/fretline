@@ -7,6 +7,7 @@
 - Chords are framed as one shape and named when the score names them. Ghost outlines on the board preview the next finger positions.
 - Fretline now reads slides, hammer-ons and pull-offs, palm mutes, natural and artificial harmonics, vibrato and bend sizes from Guitar Pro and MusicXML. Both layouts mark them; in Neck, slides travel across the frets.
 - Added **Left-handed** to flip the neck. In Neck, **Mirror** puts the low string on top. Still Canvas 2D with no new dependencies.
+- The screen stays awake while a song plays, or while Wait or Score mode is listening to your input, and may sleep again when you pause or stop. Turn it off under **Help** (the **?** button).
 
 ## 0.2.0 (3D highway)
 
