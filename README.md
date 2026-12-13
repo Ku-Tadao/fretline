@@ -21,6 +21,7 @@ Press **Space** to play *Copper Coast*. For chords, click **Mix → Try chord st
 
 - **Play along with tabs you have.** Opens Guitar Pro (GP3–GP8, GPX) and MusicXML files. The tab scrolls in time with your recording, lined up automatically, with manual sync points when the alignment needs help. Horizontal scroll or page view, any track. A fretboard under the tab shows where the current note and the next one sit. Its **Left-handed** button puts the nut on the right, and **Low on top** puts the lowest string on the top row. Add a scale overlay from the fretboard's **Scale** menu, with note names or intervals, or let **Guess key** suggest a key from the part. The overlay shows sounding pitch, so it moves with the pitch shift just like the expected input. Beside it, chords get a fingering diagram (muted and open strings, barre, name) with a strip of the chords coming next. Diagrams come from the chord definitions in a Guitar Pro file when it has them; otherwise they are worked out from the notes, in the part's own tuning and relative to the capo.
 - **Practise slowly.** Speed from 50% to 150% without changing pitch, shift pitch by semitones (handy for songs in a different tuning), loop any section. Jump between the song's sections (Verse, Chorus, Solo) from the tab's section markers, or mark your own.
+- **See the whole song at once.** A strip under the waveform has one cell per bar, with section names, the loop and the playhead. Click a bar to jump there; drag or Shift-click to loop bars. After a scored run each bar is coloured by how well it went, from coral to mint.
 - **Split the song into stems.** Drums, bass, guitar, vocals, piano and the rest, separated on your GPU. Mute the guitar and play it yourself, or solo the bass to hear it clearly.
 - **Hear one side of the mix.** Many recordings pan the guitars hard left or right. Set the recording, or any stem, to **L** or **R** in Mix to hear that side alone in both ears. It's instant and needs no stem separation. Speed and pitch still work, and drafts and auto-align use the same side.
 - **No tab? Make a draft.** Fretline turns a bass line into tab, a single-note guitar part into tab, or a strummed song into a chord chart. Then fix it in the built-in editor and export it as MusicXML.
@@ -64,7 +65,7 @@ To uninstall, delete the folder.
    - **Draft:** create a tab or chord chart from the recording when you have no tab. Click a note to edit it.
    - **Input:** choose your instrument input and a practice mode.
 
-Keyboard: Space play/pause, ← → previous/next bar, Home start, `[` `]` set loop A/B, L loop, − + speed, M mute, Ctrl+O open, Enter skip a note in wait mode.
+Keyboard: Space play/pause, ← → previous/next bar, Home start, `[` `]` set loop A/B, L loop, − + speed, M mute, Ctrl+O open, Enter skip a note in wait mode. In the song overview, ← → Page Up/Down Home End move between bars, Enter jumps there, and Shift with any of them loops bars.
 
 ### Connecting your instrument
 
@@ -76,7 +77,7 @@ Click **Input off** in the top bar (or the **Input** tab). If you connect a devi
 
 Start the input. Then press **Calibrate with clicks** once and play a note on each of the 8 clicks. Fretline measures your setup's delay and remembers it.
 
-Choose **Wait mode** to have the song stop at each note until you play it, or **Score** to play along at full speed and get rated: within 45 ms is perfect, up to 80 ms early or 120 ms late is good, and the pitch must be within 40 cents. For chords, most of the notes need to ring. When the run stops, a results card shows your accuracy, whether you tend to play early or late, and your weakest bars; click one to loop it.
+Choose **Wait mode** to have the song stop at each note until you play it, or **Score** to play along at full speed and get rated: within 45 ms is perfect, up to 80 ms early or 120 ms late is good, and the pitch must be within 40 cents. For chords, most of the notes need to ring. When the run stops, a results card shows your accuracy, whether you tend to play early or late, and your weakest bars; click one to loop it. The song overview keeps the same per-bar result as a heat map; a later run or loop pass replaces only the bars it scored.
 
 Each A–B pass starts a new score. A note at B belongs to the next section. Replaying a finished song scores from the start. Wait mode returns to the next unplayed note even if the display briefly stalls.
 
@@ -134,7 +135,7 @@ npm run check
 This runs every automated check:
 - CPU stem reconstruction, error recovery, and GPU parity if DirectML is available
 - the input detector on recorded audio (including a 5-string's low B, noise and 50 Hz hum)
-- PortAudio library selection, recording-clock scoring, replay, loop and wait behaviour
+- PortAudio library selection, recording-clock scoring, replay, loop and wait behaviour, and per-bar accuracy for the song overview
 - MusicXML export and re-import of chords, dotted notes and cross-bar ties
 - highway projection, 4–8-string imports, sustaining chords, repeat boundaries, 30,000-note scores and the original chord study
 - the actual desktop highway, including click-to-seek, tempo and alignment changes, mirror and focus, minimum window size, hit/miss pixels, wait mode and a five-string draft

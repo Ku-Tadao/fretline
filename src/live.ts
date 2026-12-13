@@ -240,6 +240,7 @@ function reset(app:Studio,position=app.audio.position){
   state.turn=a.loopTurn
   const from=Math.max(a.loop?a.a:0,position-0.002)
   const until=a.loop?a.b:a.duration
+  if(state.ran&&state.scorer) record(app,state.scorer) // a loop pass or a seek mid-run
   if(state.mode==='wait') state.cursor.reset(app.events,t=>app.toAudio(t),from,until)
   state.scorer=state.mode==='score'?Scorer.forRecording(app.events,t=>app.toAudio(t),from,until):undefined
   state.ran=!!state.connected&&a.playing
@@ -259,6 +260,8 @@ function scoreTurn(app:Studio){
   if(a.loop&&a.playing&&state.turn!==a.loopTurn) reset(app,a.a)
 }
 
+const record=(app:Studio,sc:Scorer)=>app.overview.record(sc.bars(app.bars.map(b=>app.toAudio(b.start))))
+
 /** After a scored run: the result, timing tendency and the weakest bars, each one click from a loop. */
 function summary(app:Studio){
   const sc=state.scorer,card=$('results')
@@ -270,6 +273,7 @@ function summary(app:Studio){
     for(const i of sc.finish()) judged(i,'miss')
     meter()
   }
+  record(app,sc)
   const s=sc.stats()
   if(s.total<8) return
   const weak=sc.bars(app.bars.map(b=>app.toAudio(b.start))).filter(b=>b.hit<b.total).sort((a,b)=>a.hit/a.total-b.hit/b.total).slice(0,3)

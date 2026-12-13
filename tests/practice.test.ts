@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Transport } from '../src/audio.ts'
 import { mapTime, type Anchor } from '../src/music.ts'
-import { Scorer,WaitCursor } from '../src/scoring.ts'
+import { Scorer,WaitCursor,barHeat } from '../src/scoring.ts'
 
 const note=(time:number)=>({time,pitches:[60]})
 const correct={midi:60,cents:0,peaks:[]}
@@ -76,4 +76,22 @@ test('sync drift and playback speed preserve a real 60 ms late attack',()=>{
       assert.ok(Math.abs(r.dt-.06)<1e-8)
     }
   }
+})
+
+test('overview heat: per-bar accuracy from a scored run, empty bars stay null',()=>{
+  // Bars start at 0, 2, 4, 6. Two notes in bar 0, one in bar 1, none in bar 2, one in bar 3.
+  const s=new Scorer([note(0.5),note(1.5),note(2.5),note(6.5)])
+  s.onset(0.5,1);s.reading(0.5,correct,1)
+  s.onset(6.5,1);s.reading(6.5,correct,1)
+  s.expire(1e9,1)
+  const heat=barHeat([],s.bars([0,2,4,6]),4)
+  assert.deepEqual(heat,[0.5,0,null,1])
+})
+
+test('overview heat: a later run (a loop) replaces only the bars it judged',()=>{
+  const first=barHeat([],[{bar:0,total:4,hit:1},{bar:1,total:2,hit:2}],3)
+  const looped=barHeat(first,[{bar:0,total:4,hit:4}],3)
+  assert.deepEqual(looped,[1,1,null])
+  // Out-of-range and empty entries are ignored; a shorter part truncates.
+  assert.deepEqual(barHeat(looped,[{bar:7,total:1,hit:1},{bar:2,total:0,hit:0}],2),[1,1])
 })

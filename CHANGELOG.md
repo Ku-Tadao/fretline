@@ -13,6 +13,8 @@
 - Chord diagrams beside the 2D fretboard: the chord to hold now (or the next one, dimmed) and a strip of the next three. Guitar Pro chord definitions are used when present, including their names and barres; other chords are derived from the notes, with muted strings, barre detection and a name when the notes match a common chord. Works for four to eight strings and bass, and respects tuning and capo.
 - Added left and right channel playback to Mix. The recording, or each stem, plays in stereo (**LR**) or as its left (**L**) or right (**R**) side in both ears. It works with speed and pitch. Drafts and auto-align use the chosen side; the Draft **From** list names it, and stems made after separation keep the recording's side.
 - Added section navigation. A list next to the bar number shows the Guitar Pro section markers once per pass through repeats. Pick one or press **Page Up / Page Down** to jump. **Loop this section** sets A and B to that section in the recording, respecting sync points. Add, rename or remove sections at the current bar, also in songs without markers. Fretline saves them locally per song.
+- Added a song overview strip under the waveform: one cell per bar, laid out on the recording clock, with section names, the A–B loop, the playhead and the current bar. Click a bar to seek; drag or Shift-click to loop bars. It is one Tab stop: arrow keys, Page Up/Down, Home and End move between bars, Enter seeks, and Shift loops. Each bar has a screen-reader label with its number, section and accuracy.
+- After a scored run, the overview colours each bar by accuracy. A loop pass or a later run replaces only the bars it judged. The map clears when you change song or part.
 
 ## 0.2.0 (3D highway)
 
