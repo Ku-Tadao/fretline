@@ -17,12 +17,15 @@ const app=new Studio({
     return false
   },
   refresh(app){draftRefresh(app);boardRefresh(app)},
-  tick(app,time,follow){draftTick(app,time,follow);boardTick(app,time);liveHooks.tick(app,time)},
+  tick(app,time,follow){
+    if(!app.highway.on){draftTick(app,time,follow);boardTick(app,time)}
+    liveHooks.tick(app,time)
+  },
   async play(app){liveHooks.play(app);return false},
   seek:app=>liveHooks.seek(app),
   change:app=>liveHooks.seek(app),
   pause:app=>liveHooks.pause(app),
-  key:(app,k)=>liveHooks.key(app,k)||draftKey(app,k),
+  key:(app,k)=>liveHooks.key(app,k)||(!app.highway.on&&draftKey(app,k)),
   match:autoSync,
   split
 })

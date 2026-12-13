@@ -20,6 +20,7 @@ if (-not $SkipDesktop) {
   Invoke-Check 'Release build' { npm run release }
   Invoke-Check 'Desktop: player and test songs' { node tests/desktop.mjs }
   $env:FRETLINE_PROCESSOR = 'auto'
+  Invoke-Check 'Desktop: 3D highway, positions, practice feedback and controls' { node tests/highway-live.mjs }
   Invoke-Check 'Desktop: sync and GPU stems' { node tests/pair.mjs }
   Invoke-Check 'Desktop: device discovery failures and retry' { node tests/device-retry.mjs }
   Invoke-Check 'Desktop: score settlement, replay and loop turns' { node tests/transport-live.mjs }

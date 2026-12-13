@@ -3,10 +3,11 @@ import { demoChart,demoStems } from './demo'
 import { clock,clamp,loadTab,mapTime,indexAt,pitchName,targets,synthesize,type Bar,type Chart,type Draft,
   type Anchor,type Stereo,type Target } from './music'
 import { Engraving } from './notation'
+import { Highway } from './highway'
 import { $,active,button,dialog,drawWave,esc,hoverWave,icon,input,problem,select,set,tell,tool } from './ui'
 
 export type Song={
-  chart?:Chart; title:string; artist:string; tab?:File; audio?:File; demo?:boolean; data:Stereo; mixer:Mixer;
+  chart?:Chart; title:string; artist:string; tab?:File; audio?:File; demo?:boolean; study?:boolean; data:Stereo; mixer:Mixer;
   track:number; soloGuide:boolean; anchors:Anchor[]; nudge:number; draft?:Draft; useDraft:boolean; id?:string
 }
 export type Panel='mix'|'sync'|'input'|'draft'
@@ -31,6 +32,7 @@ const audioExt=/\.(?:mp3|wav|flac|ogg|m4a|aac|webm|opus)$/i
 export class Studio {
   audio=new Transport()
   score=new Engraving($('score'))
+  highway=new Highway(this)
   song!:Song
   bars:Bar[]=[]
   events:Target[]=[]
@@ -81,10 +83,10 @@ export class Studio {
     catch(e){ if(!ctrl.signal.aborted) problem(e) }
     finally{this.job=undefined;$('busy').hidden=true}
   }
-  demo(){
-    const chart=demoChart()
-    const mixer=channels(demoStems(chart))
-    this.install({chart,title:chart.score.title,artist:'Fretline',demo:true,track:0,
+  demo(study=false){
+    const chart=demoChart(study)
+    const mixer=channels(demoStems(chart,study))
+    this.install({chart,title:chart.score.title,artist:'Fretline',demo:true,study,track:0,
       data:mix(mixer),mixer,nudge:0,anchors:[],useDraft:false,soloGuide:false})
   }
   install(next:Song){
@@ -189,14 +191,15 @@ export class Studio {
   }
   renderSheet() {
     if(this.song.chart&&!this.draft) this.score.render(this.song.chart,this.song.track)
-    active('scroll',!this.score.page);active('page',this.score.page);active('staff',this.score.staff)
-    set('zoom',Math.round(this.score.zoom*100)+'%')
+    active('staff',this.score.staff)
     this.frameTime=-1;this.barIndex=-1;this.eventIndex=-2;this.beat=-1
     set('bar',''); set('bpm','');set('next','');$('pulse').replaceChildren()
     if(this.draft) this.hooks.refresh?.(this)
+    this.highway.refresh()
   }
   draw(){
     if(!this.song) return
+    this.highway.invalidate()
     drawWave(this.waveData,this.audio.duration,this.bars.map(b=>this.toAudio(b.start)),
       this.draft?[]:this.song.anchors.map(a=>a[1]+this.song.nudge))
   }
@@ -218,7 +221,9 @@ export class Studio {
         <div class="row"><input class="grow" type="range" min="0" max="120" id="v${i}" value="${Math.round(c.volume*100)}" aria-label="${esc(name)} volume">
           <small id="vol${i}">${Math.round(c.volume*100)}%</small></div></div>`).join('')}
       ${studio?'<small>M mutes a part. S plays it solo. You can solo several parts together.</small>':''}
-      ${s.demo?`<hr><div class="stack"><h3>Play your own song</h3><p>Open a Guitar Pro or MusicXML tab, a recording, or both together.</p><button id="own">${icon('open')} Choose files</button></div>`:
+      ${s.demo?`<hr><div class="stack">
+        ${s.draft?'':`<button id="study">${icon('track')}${s.study?'Back to Copper Coast':'Try chord study'}</button>`}
+        <h3>Play your own song</h3><p>Open a Guitar Pro or MusicXML tab, a recording, or both together.</p><button id="own">${icon('open')} Choose files</button></div>`:
       `${s.audio?(studio?'':`<p>Separate guitar, bass, vocals, drums, piano and the remaining mix on this PC.</p>
        <button class="primary" id="separate">${icon('mix')}Separate stems</button>
        <label>Processor<select id="processor"><option value="auto">GPU if available</option><option value="cpu">CPU</option></select></label>`):
@@ -226,8 +231,10 @@ export class Studio {
         <button id="soloGuide" aria-pressed="${s.soloGuide}">${s.soloGuide?'Play all parts':'Solo selected part'}</button>`}
        <hr><div class="stack">${tool('attach','sync',s.audio?'Replace recording':'Attach recording',s.audio?'Replace recording':'Attach recording')}
        ${s.chart?'':tool('attachTab','track','Attach tab','Attach tab')}</div>`}`
-    if(s.demo) $('own').onclick=()=>$('open').click()
-    else {
+    if(s.demo){
+      $('own').onclick=()=>$('open').click()
+      if(!s.draft)$('study').onclick=()=>this.demo(!s.study)
+    }else {
       $('attach').onclick=()=>input('addAudio').click()
       if(!s.chart) $('attachTab').onclick=()=>input('addTab').click()
       if(!s.audio) $('soloGuide').onclick=()=>void this.renderGuide(!s.soloGuide)
@@ -296,13 +303,14 @@ export class Studio {
       $('play').innerHTML=icon(a.playing?'pause':'play')
       $('play').setAttribute('aria-label',a.playing?'Pause':'Play')
     }
+    if(this.highway.on)this.highway.paint(t)
     if(!follow&&this.frameTime===t) return
     this.frameTime=t
     set('elapsed',clock(t))
     input('seek').value=String(t)
     $('head').style.left=(t/Math.max(0.001,a.duration)*100)+'%'
     const s=this.toScore(t)
-    if(this.song.chart&&!this.draft) this.score.locate(s,follow||a.playing)
+    if(!this.highway.on&&this.song.chart&&!this.draft) this.score.locate(s,follow||a.playing)
     const i=Math.max(0,indexAt(this.bars,s,b=>b.start))
     const b=this.bars[i]
     if(b){
@@ -364,16 +372,19 @@ export class Studio {
   private bind(){
     const on=(id:string,fn:()=>void)=>$(id).onclick=fn
     for(const b of document.querySelectorAll<HTMLElement>('[data-panel]')) b.onclick=()=>this.panel(b.dataset.panel as Panel)
-    on('live',()=>this.panel('input'));on('help',()=>dialog('helpDlg').showModal())
+    on('live',()=>{this.highway.focus(false);this.panel('input')});on('help',()=>dialog('helpDlg').showModal())
     on('toast',()=>$('toast').hidden=true)
     on('cancel',()=>this.job?.abort())
     on('play',()=>this.audio.playing?this.pause():void this.play())
     on('home',()=>this.seek(this.audio.loop?this.audio.a:0))
     on('back',()=>this.jump(-1));on('forward',()=>this.jump(1))
-    on('page',()=>{this.score.page=true;this.renderSheet()})
-    on('scroll',()=>{this.score.page=false;this.renderSheet()})
+    on('page',()=>this.highway.leave(true))
+    on('scroll',()=>this.highway.leave(false))
     on('staff',()=>{this.score.staff=!this.score.staff;this.renderSheet()})
-    const zoom=(d:number)=>{this.score.zoom=clamp(this.score.zoom+d,0.75,2);this.renderSheet()}
+    const zoom=(d:number)=>{
+      if(this.highway.on)return this.highway.zoom(Math.sign(d))
+      this.score.zoom=clamp(this.score.zoom+d,0.75,2);this.renderSheet()
+    }
     on('larger',()=>zoom(0.125));on('smaller',()=>zoom(-0.125))
     on('slower',()=>this.adjust('speed',-0.05));on('faster',()=>this.adjust('speed',0.05));on('rate',()=>this.adjust('speed',0))
     on('down',()=>this.adjust('shift',-1));on('up',()=>this.adjust('shift',1));on('shift',()=>this.adjust('shift',0))
@@ -424,6 +435,7 @@ export class Studio {
       if(e.target instanceof HTMLInputElement||e.target instanceof HTMLSelectElement){
         if(k!==' '||e.target instanceof HTMLSelectElement||e.target.type!=='range')return
       }
+      if(!e.repeat&&this.highway.key(k)){e.preventDefault();return}
       if(this.hooks.key?.(this,k)){e.preventDefault();return}
       const id=({' ':'play','home':'home','arrowleft':'back','arrowright':'forward','[':'pointA',']':'pointB',l:'repeat','-':'slower','+':'faster','=':'faster',m:'mute','?':'help'} as Record<string,string>)[k]
       if(id&&!e.repeat){e.preventDefault();$(id).click()}

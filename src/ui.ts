@@ -1,6 +1,7 @@
 import { clamp,clock } from './music'
 
 const paths={
+ highway:'M3 21L9 3h6l6 18M12 3v18M6 13h12M4 18h16',
  play:'M6 4l13 8-13 8z', pause:'M8 4v16M16 4v16', home:'M5 5v14M19 5L8 12l11 7z',
  prev:'M11 6l-6 6 6 6M19 6l-6 6 6 6', next:'M5 6l6 6-6 6M13 6l6 6-6 6',
  open:'M3 19V5h7l2 2h9v3H7L3 19zm0 0h16l3-9', winMax:'M5 5h14v14H5z',
@@ -79,20 +80,23 @@ export function shell(){
         <div class="pick"><select id="part" aria-label="Practice part"></select></div>
         <span id="tuning"></span>
         <div class="spacer"></div>
-        <div class="segmented">${tool('scroll','scroll','Horizontal scrolling tab','Scroll')}${tool('page','page','Page view','Page')}</div>
+        <div class="segmented">${tool('scroll','scroll','Horizontal scrolling tab','Scroll')}${tool('page','page','Page view','Page')}${tool('highway','highway','3D note highway (H)','3D Highway')}</div>
         <button id="staff" title="Show standard notation too">Notation</button><button id="boardToggle" title="Show where the notes sit on the neck">Fretboard</button>
+        <button id="mirror" title="Reverse the lane order for left-handed practice">Mirror</button>
+        <button id="wide" title="Hide tools for a wider stage (F)">Focus</button>
         <div class="zoomer">${tool('smaller','zoomOut','Zoom out')}<span id="zoom">125%</span>${tool('larger','zoomIn','Zoom in')}</div>
       </div>
       <div class="surface" id="surface">
         <div id="score"></div><div id="draft" hidden></div>
         <div id="empty" hidden><b>Start from this recording</b><span>Create a guitar or bass draft, make a chord chart, or add a tab you have.</span>
         <div class="row"><button id="goDraft" class="primary">Create draft</button><button id="goTab">Attach tab</button></div></div>
+        <canvas id="road" role="img" aria-describedby="wayCue" hidden>3D highway. Play the numbered frets together at the amber line. Use H for tablature.</canvas>
         <div id="hud" hidden><div class="streak"><b id="hudStreak">0</b><span>streak</span><em id="hudMult"></em></div><div id="hudTrail" title="Your last notes"></div><div class="tally"><b id="hudScore">0</b><span id="hudAcc"></span></div></div>
         <div id="feedback" role="status"></div><div id="results" hidden></div>
       </div>
       <div id="board" hidden></div>
       <div class="readout">
-        <span id="bar"></span><div class="dots" id="pulse"></div><span class="spacer"></span><span id="next"></span>
+        <span id="bar"></span><div class="dots" id="pulse"></div><span class="spacer"></span><span id="next"></span><span id="wayCue"></span>
       </div>
     </section>
     <aside id="tools">
@@ -135,8 +139,9 @@ export function shell(){
   <dialog id="helpDlg"><form method="dialog"><h2>Practising with Fretline</h2><button aria-label="Close">${icon('close')}</button></form>
     <p>Open a tab to hear a synthesized arrangement. Add the matching recording in Mix. Check the alignment in Sync. If you only have audio, start in Draft.</p>
     <p>Click a beat to seek. Set A and B as you listen, then use Loop to repeat that section. Change the speed without changing the tuning. Pitch moves the recording and expected input in semitones.</p>
-    <div class="keys">${[['Play or pause','Space'],['Previous / next bar','←   →'],['Start','Home'],['Set A / B','[   ]'],['Loop','L'],['Slower / faster','−   +'],['Mute','M'],['Open files','Ctrl O'],['Skip wait target','Enter']].map(([text,key])=>`<div>${text}<kbd>${key}</kbd></div>`).join('')}</div>
-    <p class="fine">Fretline 0.1.1 · Runs entirely on this PC<br>Music notation by alphaTab. Time and pitch by Signalsmith Stretch. See the included notices for licences.</p>
+    <p>In 3D Highway, play the frets at the amber line. A hollow 0 is an open string. Linked frets form a chord. Follow each coloured ribbon until it ends. Click a fret to seek. Mirror reverses the lanes. Zoom changes how many seconds you can see ahead.</p>
+    <div class="keys">${[['Play or pause','Space'],['Previous / next bar','←   →'],['Start','Home'],['Set A / B','[   ]'],['Loop','L'],['Slower / faster','−   +'],['Mute','M'],['Open files','Ctrl O'],['Skip wait target','Enter'],['Toggle 3D highway','H'],['Focus / restore tools','F / Esc'],['Previous / next 3D note',',   .']].map(([text,key])=>`<div>${text}<kbd>${key}</kbd></div>`).join('')}</div>
+    <p class="fine">Fretline 0.2 · Runs entirely on this PC<br>Music notation by alphaTab. Time and pitch by Signalsmith Stretch. See the included notices for licences.</p>
   </dialog>`
 }
 export function drawWave(data:Float32Array, duration:number, bars:number[],pins:number[]) {

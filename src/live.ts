@@ -32,6 +32,17 @@ const state={
 const icons:Record<Judgement,string>={perfect:'Perfect',good:'Good',miss:'Miss'}
 const EARLY_MS=250
 
+// A read-only view of real judgements for the highway. Do not infer hits
+// from the playback cursor, especially when no instrument is connected.
+export type PracticeMark={index:number;grade:Judgement;stamp:number}
+const marks:PracticeMark[]=[]
+export const practiceMarks=():readonly PracticeMark[]=>marks
+function mark(index:number,grade:Judgement){
+  const stamp=performance.now()
+  while(marks.length&&(marks.length>=24||stamp-marks[0].stamp>650)) marks.shift()
+  marks.push({index,grade,stamp})
+}
+
 function header(){
   const live=$('live')
   live.classList.toggle('on',!!state.connected)
@@ -43,7 +54,8 @@ function header(){
 const multiplier=()=>Math.min(4,1+Math.floor(state.streak/8))
 
 /** One judged note: keep the streak and points, and update the live scoreboard on the stage. */
-function judged(j:Judgement,dt=0){
+function judged(index:number,j:Judgement,dt=0){
+  mark(index,j)
   const before=multiplier()
   state.streak=j==='miss'?0:state.streak+1
   state.best=Math.max(state.best,state.streak)
@@ -85,6 +97,7 @@ async function loadDevices(app:Studio){
 }
 
 function stop(){
+  marks.length=0
   state.running?.abort()
   state.running=undefined
   state.connected=undefined
@@ -159,6 +172,7 @@ function onInput(app:Studio,e:InputEvent){
     if(e.onset!==null) state.struck=true
     const t=app.events[state.waiting]
     if(t&&state.struck&&matches(e,t.pitches,shift)){
+      mark(state.waiting,'good')
       flash('Good','good')
       state.waited++
       consumeWait()
@@ -171,7 +185,7 @@ function onInput(app:Studio,e:InputEvent){
     const sp=app.audio.speed
     if(e.onset!==null) state.scorer.onset(strikeTime(app,e,e.onset),sp)
     const hit=state.scorer.reading(strikeTime(app,e,0),e,sp,shift)
-    if(hit) judged(hit.judgement,hit.dt)
+    if(hit) judged(hit.index,hit.judgement,hit.dt)
   }
   meter()
 }
@@ -217,6 +231,7 @@ function consumeWait(){
 }
 
 function reset(app:Studio,position=app.audio.position){
+  marks.length=0
   const a=app.audio
   forgetAttack()
   state.waited=0
@@ -250,7 +265,7 @@ function summary(app:Studio){
   // At natural EOF the ordinary confirmation window can outlive playback.
   // Manual pause must not penalise the unplayed remainder of the song.
   if(!app.audio.loop&&app.audio.position>=app.audio.duration){
-    for(const _ of sc.finish()) judged('miss')
+    for(const i of sc.finish()) judged(i,'miss')
     meter()
   }
   const s=sc.stats()
@@ -395,6 +410,7 @@ export const liveHooks={
         const t=app.events[i]
         const early=state.recent.some(r=>performance.now()-r.at<EARLY_MS&&matches(r.e,t.pitches,a.shift))
         if(early){
+          mark(i,'good')
           consumeWait()
           state.waited++
           flash('Good','good')
@@ -411,7 +427,7 @@ export const liveHooks={
     if(state.mode==='score'&&state.scorer){
       scoreTurn(app)
       const now=time-Math.max(0,state.fileMode?0:state.offset)*a.speed
-      for(const _ of state.scorer.expire(now,a.speed)) judged('miss')
+      for(const i of state.scorer.expire(now,a.speed)) judged(i,'miss')
       meter()
     }
   },

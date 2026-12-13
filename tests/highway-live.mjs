@@ -1,0 +1,202 @@
+import assert from 'node:assert/strict'
+import {launch} from './launch.mjs'
+
+// Only generated fixtures and the two built-in, original studies are used.
+// The helper owns a fresh WebView2 profile and mutes the desktop test audio.
+const {page,errors,close}=await launch()
+const el=id=>page.locator('#'+id)
+const click=id=>el(id).click()
+const txt=id=>el(id).textContent()
+const pos=async()=>Number(await el('seek').inputValue())
+const label=()=>el('road').getAttribute('aria-label')
+const shot=name=>page.screenshot({path:'.cache/e2e/highway-'+name+'.png'})
+const cue=pattern=>page.waitForFunction(p=>new RegExp(p).test(document.querySelector('#wayCue').textContent),pattern)
+const near=(x,y,n=.003)=>assert.ok(Math.abs(x-y)<n,x+' != '+y)
+const open=async(tab,audio)=>{
+  await click('open')
+  if(tab)await page.setInputFiles('#tabFile','.cache/fixtures/'+tab)
+  if(audio)await page.setInputFiles('#audioFile','.cache/fixtures/'+audio)
+  await click('load')
+  await page.waitForSelector('#busy',{state:'hidden',timeout:45000})
+}
+const mode=async(kind,file)=>{
+  await page.waitForSelector('#inStart:not([disabled])',{timeout:20000})
+  await page.selectOption('#inSource','file')
+  await page.setInputFiles('#playFile','.cache/fixtures/'+file)
+  await page.locator('[data-mode='+kind+']').click()
+  await click('inStart')
+}
+const grade=async(kind,color)=>{
+  // Check a real rendered grade below the strike line, not just the HUD.
+  await page.waitForFunction(({kind,color})=>{
+    if(!document.querySelector('#hudTrail .'+kind))return false
+    const canvas=document.querySelector('#road')
+    const h=Math.round(canvas.height*.09)
+    const raw=canvas.getContext('2d').getImageData(0,canvas.height-h,canvas.width,h).data
+    let matches=0
+    for(let i=0;i<raw.length;i+=4){
+      if(Math.abs(raw[i]-color[0])<3&&Math.abs(raw[i+1]-color[1])<3&&Math.abs(raw[i+2]-color[2])<3)matches++
+    }
+    return matches>24
+  },{kind,color},{timeout:9000})
+}
+try{
+  await page.waitForSelector('#road')
+  await cue('Now.*S6 open')
+  assert.match(await label(),/6 E2.*1 E4/)
+  assert.equal(await el('score').isVisible(),false)
+  assert.equal(await el('hud').isVisible(),false)
+  await click('study')
+  await page.waitForFunction(()=>document.querySelector('#title').textContent==='Ember Bay')
+  await cue('Now.*S6 open')
+  await shot('chords')
+  const road=await el('road').boundingBox()
+  // First chord: click the centre string's fret at a known projective depth.
+  const z=.3125/3,k=1/(1+2.15*z)
+  const hit=road.height-Math.min(92,Math.max(57,road.height*.15))
+  const far=Math.min(110,Math.max(42,road.height*.17))
+  const width=Math.min(road.width*.82,6*167,road.height*2.35)
+  const x=road.width/2-width*k/12,y=hit-(hit-far)*3.15*z*k
+  await el('road').click({position:{x,y}})
+  near(await pos(),.3125)
+  await cue('Now.*fret.*[+].*fret.*[+].*fret')
+  await page.keyboard.press('.')
+  near(await pos(),.9375)
+  await page.keyboard.press(',')
+  near(await pos(),.3125)
+  await click('mirror')
+  assert.match(await label(),/1 E4.*6 E2/)
+  await click('mirror')
+  await click('down')
+  assert.match(await label(),/6 D.2/)
+  await click('shift')
+  await click('larger')
+  assert.equal(await txt('zoom'),'2.5 s')
+  await click('smaller')
+  await click('page')
+  await page.waitForSelector('#score')
+  assert.equal(await txt('zoom'),'125%')
+  await page.keyboard.press('h')
+  await page.waitForSelector('#road')
+  await page.keyboard.press('h')
+  assert.equal(await el('page').getAttribute('aria-pressed'),'true')
+  await click('scroll')
+  assert.equal(await el('board').isVisible(),true)
+  await click('highway')
+  await click('wide')
+  assert.equal(await el('tools').isVisible(),false)
+  await page.waitForFunction(w=>document.querySelector('#road').clientWidth>w,road.width)
+  await page.keyboard.press('Escape')
+  assert.equal(await el('tools').isVisible(),true)
+  await click('home')
+  await click('play')
+  const stats=await page.evaluate(async()=>{
+    const times=[]
+    let previous=await new Promise(r=>requestAnimationFrame(r))
+    const start=previous
+    do{
+      const current=await new Promise(r=>requestAnimationFrame(r))
+      times.push(current-previous)
+      previous=current
+    }while(previous-start<1750)
+    times.sort((a,b)=>a-b)
+    return {frames:times.length,median:times[Math.floor(times.length*.5)].toFixed(1),p95:times[Math.floor(times.length*.95)].toFixed(1)}
+  })
+  console.log('Ember Bay WebView frame intervals (ms), 1.75 s sample',stats)
+  await page.waitForFunction(()=>+document.querySelector('#seek').value>=2.49)
+  await shot('ember-bay')
+  await click('play')
+  assert.equal(await el('hud').isVisible(),false)
+  // The range control has millisecond steps. Use exact note seeks to put
+  // the loop on the two sub-millisecond note boundaries, not at .313/.938.
+  await click('home')
+  await page.keyboard.press('.')
+  await click('pointA')
+  await page.keyboard.press('.')
+  await click('pointB')
+  await click('slower')
+  assert.equal(await txt('rate'),'95%')
+  await cue('Now.*fret.*[+]')
+  await click('play')
+  for(let turn=0;turn<2;turn++){
+    await page.waitForFunction(()=>+document.querySelector('#seek').value>.78)
+    await page.waitForFunction(()=>+document.querySelector('#seek').value<.42&&/Now.*fret.*[+]/.test(document.querySelector('#wayCue').textContent))
+  }
+  await click('play')
+  await click('repeat')
+  await click('rate')
+  await click('home')
+  await page.selectOption('#part','1')
+  await cue('Now.*S4 open')
+  assert.match(await label(),/4 E1.*1 G2/)
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await page.setViewportSize({width:900,height:640})
+  await page.waitForFunction(()=>document.querySelector('#road').clientWidth<610)
+  await shot('bass-small')
+  assert.ok(await page.evaluate(()=>document.querySelector('.toolbar').scrollWidth<=document.querySelector('.sheet').clientWidth))
+  await page.setViewportSize({width:1370,height:866})
+  await page.emulateMedia({reducedMotion:'no-preference'})
+  console.log('PASS built-in chord study, click/step, mirror, pitch, modes, speed, loop, bass and minimum size')
+
+  await open('study.musicxml','drift.wav')
+  await page.waitForSelector('#anchors button')
+  assert.equal(await page.locator('#anchors .row').count(),9)
+  await page.selectOption('#whichBar','3')
+  await click('toBar')
+  near(await pos(),7.46,.05)
+  await cue('Now')
+  const before=await pos()
+  await click('later')
+  await cue('Next')
+  await click('toBar')
+  near(await pos(),before+.025)
+  await cue('Now')
+  await shot('aligned')
+  console.log('PASS live 9-point sync and a 25 ms nudge on the highway')
+
+  await open('study.musicxml')
+  await page.waitForFunction(()=>document.querySelector('#source').textContent==='Tab playback')
+  await click('live')
+  await mode('score','guitar.wav')
+  await grade('perfect',[100,248,180])
+  await shot('hit')
+  await click('inStop')
+  await click('play')
+  await mode('score','bass.wav')
+  await grade('miss',[255,129,107])
+  await shot('miss')
+  await click('inStop')
+  await click('play')
+  await mode('wait','silence.wav')
+  await page.waitForFunction(()=>document.querySelector('#feedback').classList.contains('wait'))
+  await cue('Now.*S6 open')
+  near(await pos(),0)
+  await page.keyboard.press('Enter')
+  await page.waitForFunction(()=>+document.querySelector('#seek').value>.4)
+  await cue('Now.*S5 fret 2')
+  await click('inStop')
+  console.log('PASS real score hit and miss markers plus wait mode with recorded inputs')
+
+  await open(null,'bass.wav')
+  await page.waitForSelector('#empty')
+  assert.ok(await el('highway').isDisabled())
+  await page.selectOption('#draftKind','bass')
+  await click('makeDraft')
+  await page.waitForSelector('#draft .fret')
+  await click('highway')
+  assert.match(await label(),/5 B0.*1 G2/)
+  await el('capo').fill('2')
+  await el('capo').press('Tab')
+  await page.waitForFunction(()=>/5 C.1/.test(document.querySelector('#road').getAttribute('aria-label')))
+  await click('scroll')
+  await page.waitForSelector('#draft .fret')
+  assert.equal(await page.locator('#draft .fret').count(),16)
+  await page.locator('#draft .fret').nth(3).click()
+  await page.waitForSelector('#delNote')
+  assert.deepEqual(errors,[])
+  console.log('PASS recording-only fallback, five-string draft, capo and return to editor')
+}catch(e){
+  console.log(await page.locator('body').innerText().catch(()=>''),errors)
+  await shot('error').catch(()=>{})
+  throw e
+} finally { await close() }

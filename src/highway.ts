@@ -1,0 +1,185 @@
+import type { Studio } from './studio'
+import { clamp, pitchName, type Draft } from './music'
+import { camera, mapHighway, fullyFretted, stepTarget, visible, type Camera, type HighwayMap } from './highway-model'
+import { scenery } from './highway-scene'
+import { paintHighway, type NoteBox } from './highway-paint'
+import { practiceMarks, type PracticeMark } from './live'
+import { $, active, button, set, tell } from './ui'
+import './highway.css'
+
+/** One additional view of Studio, not a second player. The Studio animation
+ * loop calls paint after wait-mode interception and before its idle check. */
+export class Highway {
+  private canvas=$<HTMLCanvasElement>('road')
+  private pen=this.canvas.getContext('2d',{alpha:false})
+  private background=document.createElement('canvas')
+  private reduce=matchMedia('(prefers-reduced-motion: reduce)')
+  private tuning:number[]=[]
+  private width=0
+  private height=0
+  private dpr=0
+  private geometry?:Camera
+  private map?:HighwayMap
+  private boxes:NoteBox[]=[]
+  private last=''
+  private animating=false
+  private mirror=false
+  private wide=false
+  private span=3
+  private lastDraft?:Draft
+  private transpose=NaN
+  // Only this separate preview opens on the highway. Draft creation always
+  // opens its editor, and non-fretted parts keep their native score display.
+  on=true
+  constructor(private app:Studio){
+    $('highway').onclick=()=>this.show(true)
+    $('mirror').onclick=()=>{
+      this.mirror=!this.mirror
+      this.show(true)
+    }
+    $('wide').onclick=()=>this.focus(!this.wide)
+    active('wide',false)
+    const resize=()=>{
+      this.width=this.canvas.clientWidth
+      this.height=this.canvas.clientHeight
+      this.geometry=undefined
+      this.last=''
+    }
+    new ResizeObserver(resize).observe(this.canvas)
+    this.reduce.addEventListener('change',()=>{this.last=''})
+    const hit=(e:MouseEvent)=>this.boxes.findLast(b=>Math.abs(e.offsetX-b.x)<b.rx&&Math.abs(e.offsetY-b.y)<b.ry)
+    this.canvas.onpointermove=e=>{this.canvas.style.cursor=hit(e)?'pointer':''}
+    this.canvas.onclick=e=>{
+      const note=hit(e)
+      if(note) app.seek(note.at)
+    }
+  }
+  refresh(){
+    const d=this.app.draft,p=this.app.part
+    this.tuning=d?d.kind==='chords'?[]:d.tuning:p&&!p.drums?p.tuning:[]
+    const count=this.tuning.length
+    const usable=!!this.pen&&fullyFretted(this.app.events,count)
+    const toggle=button('highway')
+    toggle.disabled=!usable
+    toggle.title=usable?'3D note highway (H)':'3D needs a string and fret for every practice target'
+    const editing=!!d&&d!==this.lastDraft
+    this.lastDraft=d
+    this.show(this.on&&usable&&!editing)
+  }
+  invalidate(){
+    this.map=undefined
+    this.last=''
+  }
+  private show(value:boolean){
+    if(value&&button('highway').disabled)return
+    this.on=value
+    const s=this.app.score
+    this.canvas.hidden=!value
+    $('surface').closest('.sheet')!.classList.toggle('highway',value)
+    $('score').inert=value
+    $('draft').inert=value
+    active('scroll',!value&&!s.page);active('page',!value&&s.page)
+    active('highway',value);active('mirror',this.mirror)
+    this.invalidate()
+    this.geometry=undefined
+    this.boxes=[]
+    this.zoom(0)
+    if(!value){
+      this.focus(false)
+      return
+    }
+    this.width=this.canvas.clientWidth
+    this.height=this.canvas.clientHeight
+    this.transpose=NaN
+    this.paint(this.app.audio.position)
+  }
+  focus(value:boolean){
+    this.wide=value
+    document.querySelector('.work')!.classList.toggle('wide-road',value)
+    active('wide',value)
+    set('wide',value?'Exit focus':'Focus')
+    button('wide').title=value?'Show tools (Esc)':'Hide tools for a wider stage (F)'
+  }
+  zoom(direction:number){
+    this.span=clamp(this.span-direction*.5,1.5,5)
+    set('zoom',this.on?this.span.toFixed(1)+' s':Math.round(this.app.score.zoom*100)+'%')
+    for(const id of ['smaller','larger']){
+      const farther=id==='smaller'
+      const el=button(id)
+      el.title=this.on?farther?'Show more time ahead':'Spread out incoming notes':farther?'Zoom out':'Zoom in'
+      el.setAttribute('aria-label',el.title)
+      el.disabled=this.on?(farther?this.span>=5:this.span<=1.5):!this.app.song.chart&&!this.app.draft
+    }
+  }
+  key(key:string){
+    if(key==='h'){
+      if(button('highway').disabled)tell(button('highway').title)
+      else if(this.on)this.leave(this.app.score.page)
+      else this.show(true)
+      return true
+    }
+    if(!this.on) return false
+    if(key==='f'||key==='escape'&&this.wide){this.focus(!this.wide);return true}
+    if(key===','||key==='.'){
+      const at=stepTarget(this.timeline(),this.app.audio,key===','?-1:1)
+      if(at!==undefined)this.app.seek(at)
+      return true
+    }
+    return false
+  }
+  leave(page:boolean){
+    this.on=false
+    this.app.score.page=page
+    this.app.renderSheet()
+  }
+  private timeline(){
+    return this.map??=mapHighway(this.app.events,this.app.bars,this.tuning.length,t=>this.app.toAudio(t))
+  }
+  private fit(dpr:number){
+    this.dpr=dpr
+    const w=Math.round(this.width*dpr),h=Math.round(this.height*dpr)
+    this.canvas.width=this.background.width=w
+    this.canvas.height=this.background.height=h
+    const base=this.background.getContext('2d',{alpha:false})!
+    base.setTransform(dpr,0,0,dpr,0,0)
+    this.geometry=camera(this.width,this.height,this.tuning.length,this.mirror)
+    scenery(base,this.geometry)
+  }
+  private describe(transpose:number){
+    this.transpose=transpose
+    const names=this.tuning.map((p,i)=>(this.tuning.length-i)+' '+pitchName(p+transpose))
+    this.canvas.setAttribute('aria-label','3D highway. Strings left to right: '+
+      (this.mirror?names.reverse():names).join(', ')+'. Play at the amber line. Zero means open.')
+  }
+  paint(t:number){
+    const c=this.pen
+    if(!this.on||!c||!this.width||!this.height)return
+    const a=this.app.audio
+    const ratio=Math.min(2,window.devicePixelRatio,Math.sqrt(4_000_000/(this.width*this.height)))
+    const marks=practiceMarks()
+    const signature=[t,a.speed,a.shift,a.loop,a.a,a.b,this.span,marks.at(-1)?.stamp,ratio].join('/')
+    if(!this.animating&&signature===this.last)return
+    this.last=signature
+    if(!this.geometry||this.dpr!==ratio)this.fit(ratio)
+    const g=this.geometry!
+    const now=performance.now(),grades=new Map<number,PracticeMark>()
+    for(const m of marks) {
+      if(now-m.stamp>650)continue
+      for(const p of this.app.events[m.index]?.plucks||[]) grades.set(p.string,m)
+    }
+    this.animating=grades.size>0
+    const frame=visible(this.timeline(),{position:t,speed:a.speed,duration:a.duration,
+      loop:a.loop,a:a.a,b:a.b},this.span)
+    c.resetTransform()
+    c.drawImage(this.background,0,0)
+    c.setTransform(ratio,0,0,ratio,0,0)
+    const capo=this.app.draft?.capo??this.app.part?.capo??0
+    if(capo+a.shift!==this.transpose)this.describe(capo+a.shift)
+    this.boxes=paintHighway(c,g,frame,this.span,this.tuning,this.transpose,grades,now,this.reduce.matches)
+    const cue=frame.attacks.findLast(n=>n.dt>=-.095&&n.dt<=.012)??
+      frame.attacks.find(n=>n.dt>0)??frame.attacks.at(-1)
+    const text=cue?(cue.dt<-.095?'Hold':cue.dt<=.012?'Now':'Next')+'  ·  '+cue.notes.map(({p})=>
+      'S'+p.string+' '+(p.fret===0?'open':'fret '+p.fret)+(p.bend?' bend':'')).join('  +  '):''
+    set('wayCue',text)
+  }
+}

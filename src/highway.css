@@ -1,0 +1,51 @@
+/* A perspective instrument view, framed by the existing studio controls. */
+.sheet{grid-template-columns:minmax(0,1fr);container-type:inline-size}
+.toolbar .pick{min-width:0;flex:0 1 210px}
+.toolbar .pick select{width:100%;min-width:0;text-overflow:ellipsis}
+.toolbar .segmented,.toolbar .zoomer{flex-shrink:0}
+.toolbar #highway{color:var(--amber-hi)}
+.toolbar #highway[aria-pressed=true]{color:#ffe0a6;background:#ffb64821}
+.sheet:not(.highway) :is(#mirror,#wide,#wayCue),
+.highway :is(#board,#staff,#boardToggle,#next){display:none}
+.highway :is(#score,#draft){visibility:hidden;pointer-events:none}
+#road{display:block;position:absolute;inset:0;width:100%;height:100%;z-index:3;touch-action:manipulation}
+.highway #wayCue{color:#ffe2ab;white-space:pre;text-overflow:ellipsis;overflow:hidden;font-variant-numeric:tabular-nums}
+.highway .readout #bar{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex-shrink:0;max-width:45%}
+.highway #hud{height:50px;padding:5px 16px}
+.highway #hudStreak{font-size:30px}
+.highway #hudScore{font-size:19px}
+.highway #hud .tally{gap:0}
+.highway .surface:has(#hud:not([hidden])) #road{top:50px;height:calc(100% - 50px)}
+.highway #feedback{top:8px;font-size:21px;padding:4px 10px 6px;background:#0b0d1bea;
+  border-radius:6px;max-width:94%;overflow:hidden;text-overflow:ellipsis}
+.highway #hud:not([hidden])~#feedback{top:57px}
+.highway #feedback.wait{animation:none}
+.highway #results{max-height:96%;overflow:auto}
+.work.wide-road{grid-template-columns:minmax(0,1fr)}
+.wide-road #tools{display:none}
+@container(max-width:900px){
+  .toolbar{gap:5px;padding-inline:8px}
+  .toolbar .pick{flex-basis:160px}
+  .toolbar #tuning{display:none}
+  .toolbar button{padding-inline:7px}
+}
+@container(max-width:730px){
+  .toolbar .segmented svg{display:none}
+  .toolbar .pick{flex-basis:135px}
+  .toolbar{gap:3px;padding-inline:6px}
+  .toolbar button{padding-inline:6px;font-size:12px}
+  .toolbar .zoomer button{padding-inline:4px}
+  .toolbar .pick select{padding-inline:6px}
+  .highway #hudTrail{display:none}
+  .highway #hud{grid-template-columns:1fr 1fr}
+  .highway .readout{gap:7px}
+}
+@container(max-width:610px){
+  .toolbar{flex-wrap:wrap}
+  .toolbar .pick{flex:1 1 80px}
+  .toolbar .spacer{display:none}
+  .toolbar button{padding-inline:4px}
+  .toolbar .zoomer button{padding-inline:3px}
+  .toolbar #zoom{min-width:36px}
+  .highway .readout .dots{display:none}
+}

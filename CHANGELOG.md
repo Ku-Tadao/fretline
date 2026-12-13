@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0 (3D highway)
+
+- Added a perspective note highway alongside Scroll and Page. It uses the existing transport, per-string fret positions, sync anchors and practice judgements. Audio-only, percussion and non-fretted parts keep their usual views.
+- Added real-time look-ahead, mirror, focus, exact note navigation, chord links, independent sustains, loop previews and visual hit/miss markers. No new runtime or web dependencies.
+- Added *Ember Bay*, an original eight-bar chord study with three locally generated stems. Open it from the demo's Mix panel.
+- Added automated coverage for MusicXML guitar and bass parts from four to eight strings, 30,000-note timelines, seek, loop, live feedback and the draft editor. Tests use synthetic audio, not physical instruments.
+
 ## 0.1.1 (Windows patch build)
 
 - The input worker now selects the ASIO-enabled PortAudio library when installed. Device discovery stops on empty results and errors; **Refresh devices** retries it explicitly.

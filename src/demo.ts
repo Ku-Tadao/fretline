@@ -12,25 +12,39 @@ const melody=[
 ]
 const low=['0.4 0.4 2.3 2.4','3.4 3.4 0.2 2.4','3.3 3.3 3.4 2.3','5.3 5.3 5.4 3.3']
 
-export function demoChart():Chart {
-  const tab=String.raw`\title "Copper Coast"
+// A second, original eight-bar study: two-note shapes, full triads
+// and a shift up the neck. These are ordinary scored parts, not
+// hard-coded animation cues. Both demos use the same three-stem renderer.
+const chordStudy=[
+  '0.6 :4 (2.5 2.4 4.3) :8 3.2 :4 (0.3 0.2 0.1) :8 2.4 2.5',
+  '3.6 :4 (2.5 0.4 0.3) :8 3.2 :4 (4.3 3.2 3.1) :8 0.4 2.5',
+  '3.5 :4 (2.4 0.3 1.2) :8 0.1 :4 (0.3 1.2 3.1) :8 2.4 3.5',
+  '0.4 2.3 :4 (3.2 2.1) (2.3 3.2 3.1) :8 2.1 3.2',
+  '0.6 2.5 2.4 4.3 :4 (7.3 8.2 7.1) :8 7.2 8.2',
+  '3.6 :4 (5.4 4.3 3.2) :8 3.1 5.1 3.1 3.2 4.3',
+  '3.5 2.4 :4 (0.3 1.2 0.1) :8 3.1 0.1 :4 (0.3 1.2)',
+  '0.4 :4 (2.3 3.2 2.1) :8 0.1 :2 (2.4 0.3 0.2 0.1)'
+]
+
+export function demoChart(study=false):Chart {
+  const tab=String.raw`\title "${study?'Ember Bay':'Copper Coast'}"
 \artist "Fretline"
 \tempo 96
 \track "Electric guitar"
 \instrument 27
 \tuning E4 B3 G3 D3 A2 E2
 .
-\ts 4 4 :8 ${melody.join(' | :8 ')}
+\ts 4 4 :8 ${(study?chordStudy:melody).join(' | :8 ')}
 \track "Bass guitar"
 \instrument 34
 \tuning G2 D2 A1 E1
 .
-:4 ${[...low,...low].join(' | :4 ')}`
+:4 ${[...low,...low.slice(0,3),study?'5.3 5.3 0.4 0.4':low[3]].join(' | :4 ')}`
   return readScore(alphaTab.importer.ScoreLoader.loadAlphaTex(tab))
 }
 
 // An original exercise. Generate three stems without a media download or a model.
-export function demoStems(chart:Chart) {
+export function demoStems(chart:Chart,study=false) {
   const frames=Math.round(chart.duration*RATE)
   const blank=():Stereo=>[new Float32Array(frames),new Float32Array(frames)]
   const guitar=blank(),bass=blank(),drums=blank()
@@ -43,7 +57,7 @@ export function demoStems(chart:Chart) {
     const freq=440*2**((n.pitch-69)/12)
     const at=Math.round(n.start*RATE)
     const out=idx?bass:guitar
-    const gain=idx?0.21:0.16
+    const gain=idx?0.21:study?0.095:0.16
     const period=Math.round(RATE/freq)
     const ring=Float32Array.from({length:period},()=>noise())
     for(let i=0;i<Math.min(frames-at,RATE*n.dur*(idx?1.04:2.35));i++) {

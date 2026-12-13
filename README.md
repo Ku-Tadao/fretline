@@ -4,7 +4,17 @@ A free, local practice tool for guitar and bass on Windows. Open a song, get a t
 
 It's a self-made take on what Rocksmith and ToneLib Jam do, for any song you have instead of a fixed catalogue. Everything runs on your own PC, and nothing is uploaded anywhere.
 
-> **Status: 0.1.1, Windows patch build.** Automated checks use local fixtures and recorded input. Physical guitars, audio interfaces and Rocksmith cables still need testing.
+> **Status: 0.2.0, Windows.** Automated checks use local fixtures and recorded input. Physical guitars, audio interfaces and Rocksmith cables still need testing.
+
+## Try the 3D highway
+
+Press **Space** to play *Copper Coast*. For chords, click **Mix → Try chord study** to open *Ember Bay*. Both are original, local exercises. Or open your own fretted Guitar Pro or MusicXML part. Click **3D Highway** or press **H** to switch between the highway and the last tab layout. **Scroll** and **Page** still have their own zoom, notation and fretboard controls.
+
+- **Play at the amber line.** Each lane is a real string, low to high by default. String 1 is the highest. The labels below the line show string numbers and open pitches including capo and pitch shift. A tile is the written fret relative to the capo, and a hollow **0** means open. Play linked tiles together; each coloured ribbon shows how long that string rings. A small arrow marks a bend without specifying its size.
+- **Set the pace.** The magnifiers change look-ahead from 1.5 to 5 real seconds without changing playback speed. Shorten it to spread out fast passages. **Mirror** reverses the lane order. **F** gives the highway more room; **Esc** restores the tools.
+- **Jump to a note.** Click its fret, or use **comma / period** to go to the previous / next attack. These keys land at the exact note times, useful before setting A and B. The B / A line previews the next loop. The attack at B is outside the loop.
+- **Play along.** Without input the line is only a timing guide. Wait and Score use the regular input engine. A check or cross by the string shows a judged attack. A chord is judged together, not graded independently on each string. The Windows reduced-motion setting turns off the decorative hit effects; choose **Page** for a stationary score.
+- **When 3D is unavailable:** audio alone, drums, chord symbols and parts missing a string or fret on a practice target stay in their normal views. Create or edit a guitar/bass draft in its tab view, then switch to 3D. As in Score mode, unassigned draft notes aren't playable targets.
 
 ## What it does
 
@@ -18,7 +28,7 @@ It's a self-made take on what Rocksmith and ToneLib Jam do, for any song you hav
 
 ### Install from the ZIP (no build tools needed)
 
-1. Download `fretline-0.1.1-windows-x64.zip` from the [Releases page](https://github.com/Ku-Tadao/fretline/releases) (or find it in `release\` if you built it yourself) and unzip it somewhere you have write access, such as `Documents\Fretline`.
+1. Download `fretline-0.2.0-windows-x64.zip` from the [Releases page](https://github.com/Ku-Tadao/fretline/releases) (or find it in `release\` if you built it yourself) and unzip it somewhere you have write access, such as `Documents\Fretline`.
 2. In that folder, right-click `setup.cmd` and choose **Open** (or double-click it). It downloads a private copy of Python and the AI models (about 270 MB, all kept inside the Fretline folder) and checks every file's SHA-256. It takes a few minutes and only has to run once.
 3. Start `fretline.exe`.
 
@@ -121,6 +131,8 @@ This runs every automated check:
 - the input detector on recorded audio (including a 5-string's low B, noise and 50 Hz hum)
 - PortAudio library selection, recording-clock scoring, replay, loop and wait behaviour
 - MusicXML export and re-import of chords, dotted notes and cross-bar ties
+- highway projection, 4–8-string imports, sustaining chords, repeat boundaries, 30,000-note scores and the original chord study
+- the actual desktop highway, including click-to-seek, tempo and alignment changes, mirror and focus, minimum window size, hit/miss pixels, wait mode and a five-string draft
 - the desktop app end to end: player, sync, GPU stems, drafts, the editor, and scoring and wait mode fed by a recording
 - the transcription measurement that writes RESULTS.md
 
@@ -131,6 +143,7 @@ The measurement and part of the desktop test use tabs in `test-songs/`. That fol
 ### How it fits together
 
 - `src/` is the TypeScript frontend: alphaTab for tabs, Signalsmith Stretch for slow-down, the draft editor, scoring and wait mode.
+- `src/highway-model.ts` maps the same practice targets and sync points into recording time. A perspective camera projects visible attacks and releases onto a canvas. `highway-scene.ts` caches original scenery; `highway-paint.ts` draws the notes and real practice feedback. There is no game clock, network asset or additional library.
 - `src-tauri/` is the Rust shell. It starts the Python worker and passes audio to it.
 - `engine/` is the Python worker: stem separation, beat tracking, transcription, alignment and live input, all running on ONNX Runtime with DirectML.
 - `scripts/` holds setup, packaging and test scripts; `tests/` holds the checks.
