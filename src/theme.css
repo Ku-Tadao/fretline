@@ -378,6 +378,12 @@ progress:indeterminate{background:linear-gradient(90deg,#ffffff14 30%,var(--ambe
   .control label{display:none}
   .control{padding-left:3px}
   .volume{width:120px}
+  /* Trainer and Click joined the transport: tighten it so 900 px still fits. */
+  .transport{gap:8px}
+  .modules{gap:4px}
+  .control button{padding-inline:5px}
+  #clickVolume{width:44px;margin:0 6px 0 2px}
+  #trainer{margin-left:0}
 }
 @media(max-height:740px){
   header{height:46px}
