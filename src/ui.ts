@@ -117,6 +117,7 @@ export function shell(){
         <div class="control"><label for="rate">Speed</label><div>${tool('slower','minus','Slower (−)')}<button id="rate" title="Reset speed">100%</button>${tool('faster','plus','Faster (+)')}</div></div>
         <div class="control"><label for="shift">Pitch</label><div>${tool('down','minus','Down a semitone')}<button id="shift" title="Reset pitch">0 st</button>${tool('up','plus','Up a semitone')}</div></div>
         <div class="control"><label for="repeat">Loop</label><div><button id="pointA" title="Set loop start here ([)">A</button>${tool('repeat','loop','Toggle loop (L)')}<button id="pointB" title="Set loop end here (])">B</button></div></div>
+        <div class="control"><label for="metro">Click</label><div><button id="metro" title="Metronome click on every beat">Beat</button><button id="countIn" title="Count in one bar before playing">Count</button><input type="range" id="clickVolume" aria-label="Click volume" title="Click volume" min="0" max="100" value="60"></div></div>
       </div>
       <div class="volume">${tool('mute','audio','Mute playback (M)')}<input type="range" id="volume" aria-label="Playback volume" value="68" min="0" max="100"></div>
     </div>

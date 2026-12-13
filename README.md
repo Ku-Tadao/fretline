@@ -20,6 +20,7 @@ Press **Space** to play *Copper Coast*. For chords, click **Mix → Try chord st
 
 - **Play along with tabs you have.** Opens Guitar Pro (GP3–GP8, GPX) and MusicXML files. The tab scrolls in time with your recording, lined up automatically, with manual sync points when the alignment needs help. Horizontal scroll or page view, any track. A fretboard under the tab shows where the current note and the next one sit.
 - **Practise slowly.** Speed from 50% to 150% without changing pitch, shift pitch by semitones (handy for songs in a different tuning), loop any section.
+- **Keep time.** **Beat** clicks every beat of the tab, accenting beat one, at any speed and through tempo changes and odd meters. **Count** plays one bar of clicks before playback starts and before every loop pass. The slider beside them sets the click volume.
 - **Split the song into stems.** Drums, bass, guitar, vocals, piano and the rest, separated on your GPU. Mute the guitar and play it yourself, or solo the bass to hear it clearly.
 - **No tab? Make a draft.** Fretline turns a bass line into tab, a single-note guitar part into tab, or a strummed song into a chord chart. Then fix it in the built-in editor and export it as MusicXML.
 - **Plug in and play.** Use an ASIO audio interface, a Rocksmith cable or other USB guitar cable, or a microphone. Wait mode stops the song at each note until you play it. Score mode rates each note as perfect, good or missed.

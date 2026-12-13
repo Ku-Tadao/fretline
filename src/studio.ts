@@ -141,7 +141,7 @@ export class Studio {
     const running=this.audio.playing
     const data=mix(this.song.mixer)
     this.audio.setAudio(data,true)
-    if(running&&n===this.mixing) await this.play()
+    if(running&&n===this.mixing) await this.play(false)
   }
   async switchTrack(value:string){
     const s=this.song
@@ -270,11 +270,11 @@ export class Studio {
     button('down').disabled=a.shift<=-12
     input('volume').value=String(Math.round(a.volume*100));active('mute',!a.volume)
   }
-  async play(){
+  async play(count=true){
     try{
       if(this.busy) return
       if(await this.hooks.play?.(this)) return
-      await this.audio.play()
+      await this.audio.play(null,count)
     } catch(e){problem(e)}
   }
   pause(){

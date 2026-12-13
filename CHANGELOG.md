@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Added a metronome and a one-bar count-in (**Beat** and **Count** in the transport, with their own volume). Clicks follow the tab's bar and beat grid through sync points, tempo changes, odd meters, 50–150% speed and loops, scheduled on the audio clock in step with the time-stretched playback. The count-in uses the tempo and meter of the bar it leads into, plays before each loop pass, and is never scored in Wait or Score mode.
+
 ## 0.2.0 (3D highway)
 
 - Added a perspective note highway alongside Scroll and Page. It uses the existing transport, per-string fret positions, sync anchors and practice judgements. Audio-only, percussion and non-fretted parts keep their usual views.

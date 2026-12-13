@@ -267,6 +267,9 @@ time{font-family:var(--panel-font);font-variant-numeric:tabular-nums;font-size:1
 #pointA,#pointB{font-family:var(--panel-font);font-size:13px}
 #repeat svg{width:19px;height:19px}
 #repeat[aria-pressed=true]{background:#7cc0ff26;color:var(--sky)}
+#metro,#countIn{font-family:var(--panel-font);font-size:13px}
+#metro[aria-pressed=true],#countIn[aria-pressed=true]{background:#ffb64826;color:var(--amber)}
+#clickVolume{width:64px;margin:0 8px 0 4px}
 .volume{justify-self:end;width:clamp(120px,14vw,200px);gap:4px}
 .volume input{width:100%}
 .volume button{padding:6px;color:var(--muted)}

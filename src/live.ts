@@ -137,7 +137,7 @@ async function start(app:Studio){
       header()
       if(app.selected==='input') inputPanel(app)
       // A recording used as input starts together with the song, like playing along live.
-      if(source==='file'){app.seek(app.audio.loop?app.audio.a:0);void app.play()}
+      if(source==='file'){app.seek(app.audio.loop?app.audio.a:0);void app.play(false)}
       else reset(app)
     } else if(e.type==='input') onInput(app,e)
   }).catch(e=>{if(!ctrl.signal.aborted) problem(e)}).finally(()=>{
@@ -176,11 +176,11 @@ function onInput(app:Studio,e:InputEvent){
       flash('Good','good')
       state.waited++
       consumeWait()
-      void app.play()
+      void app.play(false)
     }
   }
   // A recording carries its own clock, so it can score while playback is still starting.
-  if(state.mode==='score'&&state.ran&&state.scorer&&(app.audio.playing||state.fileMode)){
+  if(state.mode==='score'&&state.ran&&state.scorer&&!app.audio.counting&&(app.audio.playing||state.fileMode)){
     scoreTurn(app)
     const sp=app.audio.speed
     if(e.onset!==null) state.scorer.onset(strikeTime(app,e,e.onset),sp)
@@ -399,7 +399,7 @@ export function inputPanel(app:Studio){
 export const liveHooks={
   tick(app:Studio,time:number){
     const a=app.audio
-    if(!state.connected||!a.playing) return
+    if(!state.connected||!a.playing||a.counting) return
     if(state.mode==='wait'&&state.waiting<0){
       const wrapped=a.loop&&state.turn!==a.loopTurn
       // An entire render frame can be lost at B. Honour outstanding notes
@@ -442,7 +442,7 @@ export const liveHooks={
   pause:summary,
   seek(app:Studio){reset(app)},
   key(app:Studio,key:string){
-    if(key==='enter'&&state.mode==='wait'&&state.waiting>=0){void app.play();return true}
+    if(key==='enter'&&state.mode==='wait'&&state.waiting>=0){void app.play(false);return true}
     return false
   },
   async init(){

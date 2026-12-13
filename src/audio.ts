@@ -1,4 +1,5 @@
 import { RATE, MAX_SECONDS, clamp, type Stereo } from './music'
+import { clicks, sound, type Click, type Grid, type Measure } from './click'
 
 export type Channel = {data:Stereo; muted:boolean; solo:boolean; volume:number}
 export type Mixer = Record<string,Channel>
@@ -47,6 +48,19 @@ export class Transport {
   private pending:Stereo|null=null
   private serial:Promise<unknown>=Promise.resolve()
   private stopAt:number|null=null
+  // Count-in is a muted pre-roll of one bar before origin, and before A on each loop pass.
+  private lead:Measure|null=null
+  private loopLead:Measure|null=null
+  private clickBus?:GainNode
+  private sounds?:AudioBuffer[]
+  private queued:{node:AudioBufferSourceNode;at:number}[]=[]
+  private clickedTo=0
+  private gatedTo=0
+  private timer=0
+  grid?:Grid
+  metronome=false
+  countIn=false
+  clickVolume=0.6
   playing=false
   duration=0
   speed=1
@@ -55,15 +69,23 @@ export class Transport {
   loop=false
   a=0
   b=0
-  private wrap(s:number) {
-    if(this.loop && this.b-this.a>=0.08 && s>=this.b) return this.a+(s-this.a)%(this.b-this.a)
-    return s
+  private get looping(){ return this.loop&&this.b-this.a>=0.08 }
+  private get cycle(){ return this.b-this.a+(this.loopLead?.length||0) }
+  /** Input time on the unwrapped clock: before origin during the count-in, past B after a wrap. */
+  private unwrapped(t=this.ctx!.currentTime){ return this.origin+(t-this.startAt)*this.speed }
+  private at(v:number){ return this.startAt+(v-this.origin)/this.speed }
+  private place(p:number){
+    if(p<this.origin) return {pos:this.origin,counting:true,turn:0}
+    if(!this.looping||p<this.b) return {pos:p,counting:false,turn:0}
+    const pre=this.loopLead?.length||0,r=(p-this.b)%this.cycle
+    return {pos:r<pre?this.a:this.a+r-pre,counting:r<pre,turn:1+Math.floor((p-this.b)/this.cycle)}
   }
   get position() {
     if(!this.playing||!this.ctx) return this.origin
-    const p=this.origin+Math.max(0,this.ctx.currentTime-this.startAt)*this.speed
-    return clamp(this.wrap(Math.min(p,this.stopAt??Infinity)),0,this.duration)
+    return clamp(this.place(Math.min(this.unwrapped(),this.stopAt??Infinity)).pos,0,this.duration)
   }
+  /** True while a count-in bar plays: the position holds still and nothing should be judged. */
+  get counting(){ return this.playing&&!!this.ctx&&this.place(this.unwrapped()).counting }
   /** Normalize before both the practice hooks and worklet start a new run. */
   get playbackStart(){
     const t=this.origin>=this.duration-0.004?0:this.origin
@@ -71,9 +93,8 @@ export class Transport {
   }
   /** Count full turns on the unwrapped audio clock, not on animation frames. */
   get loopTurn(){
-    if(!this.playing||!this.ctx||!this.loop||this.b-this.a<0.08) return 0
-    const elapsed=Math.max(0,this.ctx.currentTime-this.startAt)*this.speed
-    return Math.max(0,Math.floor((this.origin+elapsed-this.a)/(this.b-this.a)))
+    if(!this.playing||!this.ctx) return 0
+    return this.place(this.unwrapped()).turn
   }
   get reachedStop(){
     return this.stopAt!==null&&this.playing&&this.ctx!.currentTime>=this.startAt+(this.stopAt-this.origin)/this.speed
@@ -99,6 +120,14 @@ export class Transport {
     this.main.gain.value=this.volume
     this.gate=ctx.createGain()
     node.connect(this.gate).connect(this.main).connect(ctx.destination)
+    this.clickBus=ctx.createGain()
+    this.clickBus.gain.value=this.clickVolume
+    this.clickBus.connect(ctx.destination)
+    this.sounds=([0,1,2] as const).map(k=>{
+      const data=sound(k),buf=ctx.createBuffer(1,data.length,RATE)
+      buf.getChannelData(0).set(data)
+      return buf
+    })
     this.node=node
   }
   async ready(){
@@ -138,23 +167,86 @@ export class Transport {
     this.volume=clamp(vol,0,1)
     if(this.main) this.main.gain.setTargetAtTime(this.volume,this.context.currentTime,0.015)
   }
-  private sync(){
+  setClickVolume(vol:number){
+    this.clickVolume=clamp(vol,0,1)
+    if(this.clickBus) this.clickBus.gain.setTargetAtTime(this.clickVolume,this.context.currentTime,0.015)
+  }
+  setClicks(on:Partial<Pick<Transport,'metronome'|'countIn'>>){
+    const recount=on.countIn!==undefined&&on.countIn!==this.countIn
+    Object.assign(this,on)
+    if(!this.playing) return
+    if(recount&&this.looping) return this.update({})
+    this.hush()
+    this.clickedTo=this.unwrapped()
+    this.pump()
+  }
+  /** One bar of count-in at time s, if enabled and the song has a bar grid. */
+  private measure(s:number){
+    const m=this.countIn?this.grid?.bar(s):null
+    return m&&m.length>0&&m.beats>0?m:null
+  }
+  private hush(){
+    const now=this.ctx?.currentTime??0
+    for(const q of this.queued) if(q.at>now) q.node.stop()
+    this.queued=[]
+  }
+  /** Schedule clicks and loop count-in gates a little ahead on the audio clock. */
+  private pump=()=>{
+    if(!this.playing||!this.ctx||!this.node) return
+    const now=this.ctx.currentTime,ahead=this.unwrapped(now+0.3)
+    if(this.loopLead&&this.looping){
+      const gate=this.gate!.gain
+      for(;this.gatedTo<ahead;this.gatedTo+=this.cycle){
+        const close=this.at(this.gatedTo),open=this.at(this.gatedTo+this.loopLead.length)
+        gate.setValueAtTime(1,close-0.003);gate.linearRampToValueAtTime(0,close)
+        gate.setValueAtTime(0,open);gate.linearRampToValueAtTime(1,open+0.003)
+      }
+    }
+    if(ahead>this.clickedTo){
+      const run={origin:this.origin,lead:this.lead,end:this.stopAt??this.duration,loop:this.looping,a:this.a,b:this.b,loopLead:this.loopLead}
+      const grid=this.metronome&&this.grid
+      for(const c of clicks(run,this.clickedTo,ahead,grid?(f,t)=>grid.beats(f,t):null)) this.click(c)
+      this.clickedTo=ahead
+    }
+    this.queued=this.queued.filter(q=>q.at>now-0.1)
+  }
+  private click(c:Click){
+    const when=this.at(c.time),ctx=this.context
+    if(when<ctx.currentTime||!this.sounds) return
+    const src=ctx.createBufferSource()
+    src.buffer=this.sounds[c.kind]
+    src.connect(this.clickBus!)
+    src.start(when)
+    this.queued.push({node:src,at:when})
+  }
+  private sync(lead:Measure|null=null){
     if(!this.node||!this.playing) return
-    this.startAt=this.context.currentTime+0.018
+    const now=this.context.currentTime,pre=lead?.length||0,begin=now+0.018
+    this.lead=lead
+    this.loopLead=this.looping?this.measure(this.a):null
+    this.startAt=begin+pre/this.speed
     const gate=this.gate!.gain
-    gate.cancelScheduledValues(this.context.currentTime)
-    gate.setValueAtTime(1,this.context.currentTime)
+    gate.cancelScheduledValues(now)
+    gate.setValueAtTime(lead?0:1,now)
+    if(lead){gate.setValueAtTime(0,this.startAt);gate.linearRampToValueAtTime(1,this.startAt+0.003)}
     void this.node.schedule({
-      active:true,input:this.origin,output:this.startAt,rate:this.speed,semitones:this.shift,
-      loopStart:this.loop?this.a:0,loopEnd:this.loop?this.b:0
+      active:true,input:this.origin-pre,output:begin,rate:this.speed,semitones:this.shift,
+      loopStart:this.loop?this.a-(this.loopLead?.length||0):0,loopEnd:this.loop?this.b:0
     })
+    this.hush()
+    this.clickedTo=this.origin-pre
+    this.gatedTo=this.b
     if(this.stopAt!==null){
       const t=this.startAt+Math.max(0,this.stopAt-this.origin)/this.speed
       gate.setValueAtTime(1,Math.max(this.startAt,t-0.006))
       gate.linearRampToValueAtTime(0,t)
     }
+    clearInterval(this.timer)
+    this.timer=window.setInterval(this.pump,25)
+    this.pump()
   }
-  async play(until:number|null=null) {
+  /** count: start with a count-in bar when enabled. Wait-mode resumes pass false. */
+  async play(until:number|null=null,count=true) {
     if(!this.duration) return
     const tag=++this.epoch
     await this.ready()
@@ -162,10 +254,12 @@ export class Transport {
     this.origin=this.playbackStart
     this.stopAt=until
     this.playing=true
-    this.sync()
+    this.sync(count?this.measure(this.origin):null)
   }
   pause(){
     this.epoch++
+    clearInterval(this.timer)
+    this.hush()
     if(this.playing){
       this.origin=this.position
       void this.node?.schedule({active:false,output:this.context.currentTime,input:this.origin})
@@ -173,16 +267,19 @@ export class Transport {
     }
     this.stopAt=null
   }
+  // A change during a count-in restarts the count-in, at the new speed and position.
   seek(seconds:number){
+    const counting=this.counting
     this.origin=clamp(seconds,0,this.duration)
     this.stopAt=null
-    this.sync()
+    this.sync(counting?this.measure(this.origin):null)
   }
   update(params:Partial<Pick<Transport,'speed'|'shift'|'loop'|'a'|'b'>>) {
+    const counting=this.counting
     this.origin=this.position
     Object.assign(this,params)
     if(this.loop&&this.b-this.a<0.08) this.loop=false
     if(this.loop&&(this.origin>=this.b||this.origin<this.a)) this.origin=this.a
-    this.sync()
+    this.sync(counting?this.measure(this.origin):null)
   }
 }

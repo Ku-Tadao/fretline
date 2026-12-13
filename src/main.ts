@@ -6,6 +6,7 @@ import { autoSync,split,syncPanel } from './analysis'
 import { draftKey,draftPanel,draftRefresh,draftTick,setupDraftView } from './draft'
 import { boardRefresh,boardTick } from './fretboard'
 import { inputPanel,liveHooks } from './live'
+import { setupClick } from './click'
 
 shell()
 window.addEventListener('unhandledrejection',e=>problem(e.reason))
@@ -30,6 +31,7 @@ const app=new Studio({
   split
 })
 setupDraftView(app)
+setupClick(app)
 // Custom title bar: the header is the drag region, these are the window buttons.
 if('__TAURI_INTERNALS__' in window){
   const win=getCurrentWindow()
