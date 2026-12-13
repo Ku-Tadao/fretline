@@ -3,7 +3,6 @@
 # The zip holds no Python runtime and no models: setup.cmd downloads them on the user's PC.
 param([switch]$NoBuild)
 $ErrorActionPreference = 'Stop'
-Add-Type -AssemblyName System.IO.Compression.FileSystem
 Set-Location (Split-Path $PSScriptRoot)
 $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
 $name = "fretline-$version-windows-x64"
@@ -19,7 +18,9 @@ node scripts\notices.mjs "$stage\licenses"
 if ($LASTEXITCODE) { throw 'Collecting licences failed' }
 $zip = "release\$name.zip"
 if (Test-Path $zip) { Remove-Item $zip }
-[IO.Compression.ZipFile]::CreateFromDirectory((Resolve-Path $stage), (Join-Path (Resolve-Path release) "$name.zip"))
+# bsdtar writes forward-slash entry names; .NET Framework's ZipFile writes backslashes, which some extractors mangle
+& "$env:SystemRoot\System32\tar.exe" -a -cf $zip -C $stage @(Get-ChildItem $stage -Name)
+if ($LASTEXITCODE) { throw 'Zipping failed' }
 $f = [IO.File]::OpenRead((Resolve-Path $zip)); $hash = -join ([Security.Cryptography.SHA256]::Create().ComputeHash($f) | ForEach-Object { $_.ToString('x2') }); $f.Dispose()
 "$hash  $name.zip" | Set-Content -Encoding ascii "$zip.sha256"
 Write-Host ("Wrote {0} ({1:N1} MB)`nSHA-256 {2}" -f $zip, ((Get-Item $zip).Length / 1MB), $hash)
