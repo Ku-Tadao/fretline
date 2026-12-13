@@ -11,6 +11,10 @@ import { sectionKey,sectionsRefresh,sectionsTick,setupSections } from './section
 import { setupRecent } from './recent'
 import { setupClick } from './click'
 
+import { setupPractice } from './practice'
+import { setupLibrary } from './library'
+import './practice.css'
+
 shell()
 window.addEventListener('unhandledrejection',e=>problem(e.reason))
 const app=new Studio({
@@ -39,6 +43,8 @@ setupDraftView(app)
 setupSections(app)
 setupRecent(app)
 setupClick(app)
+setupPractice(app)
+setupLibrary(app)
 // Custom title bar: the header is the drag region, these are the window buttons.
 if('__TAURI_INTERNALS__' in window){
   const win=getCurrentWindow()

@@ -139,3 +139,13 @@ test('without a count-in the loop wraps exactly as before',()=>{
   assert.ok(Math.abs(t.position-1.5)<1e-9)
   assert.equal(t.counting,false)
 })
+
+
+test('practice counts exactly four beats in a 7/8 bar, including at 25% speed',()=>{
+  const {t,clock,started,pump}=fake(.25,{origin:6,fourBeats:true})
+  const transport=t as any
+  transport.sync(transport.measure(6))
+  for(;clock.currentTime<4.2;clock.currentTime+=.025)pump()
+  near(started.map(s=>s.at),[.018,1.018,2.018,3.018,4.018])
+  assert.equal(started.map(s=>s.buffer).join(''),'02220')
+})

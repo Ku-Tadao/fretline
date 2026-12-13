@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.4.0 (Library, Generate Track and Practice)
+
+- Fretline now opens in a **Library**. Choose **6-String Guitar** or **4-String Bass**, play the *Copper Coast* or *Ember Bay* exercises, or reopen a recent track.
+- **Generate Track:** paste a link to a public YouTube video and Fretline downloads the audio, isolates the chosen instrument, detects the notes and builds a fretboard part in standard tuning. **Use local audio** does the same for a file on your PC. Generation needs the stem model from `setup.cmd`. YouTube import also needs `yt-dlp.exe` and `ffmpeg.exe` on PATH, and it is limited to single videos up to 15 minutes and 120 MB. It does not use browser cookies.
+- Guitar generation has a new polyphonic pass that can put several notes ringing at once on separate strings, groups a short strum into one attack and drops octave overtones. It may still miss quiet notes or add overtones on distorted or layered guitars. Check and edit the result in **Scroll → Draft**.
+- Generated parts suggest sections from changes in pitch and rhythm, and similar passages get the same letter. Rename them with the pencil.
+- Generated and local-audio tracks keep a copy of the recording and the selected stem in local app storage, so they reopen offline. The × on a library row forgets the track and deletes those copies. Recent songs now keeps up to 40 entries.
+- A new **Practice** view: a 3D neck where the camera follows your hand, A and B flags you drag along the waveform, 25–100% speed in five-point steps, a four-beat **Count-in**, a **Tuner**, and a collapsible accuracy and streak display. **Low on bottom** and **Left-handed** set the neck orientation. **Studio** opens the Mix, Sync, Draft and Input panels.
+- A **Mixer** for backing, the isolated instrument and live input. Monitoring starts muted, and both recording faders at 100% rebuild the original mix.
+- **Guitar Hero** mode on the Practice toolbar is an optional concert stage. It has a local arena backdrop, lights that pulse with the beat, beat-grid rails, a multiplier meter in Score mode and sparks on successful hits. Dim mode and Windows reduced motion turn the pulses and sparks off. On larger stages, a chord diagram shows the next chord. Lanes and Neck now share one set of note button, ribbon and judgement effects.
+- **F** now also compacts the transport so the stage gets the full width.
+
 ## 0.3.0 (Neck view and practice tools)
 
 - Added a **Neck** layout to the 3D highway, next to **Lanes**. Left to right is the guitar neck: real 12-TET fret wires evened out towards the body, inlays, strings stacked on the board, notes at their fret with time as depth, and open strings spanning the hand's window. The choice is remembered.

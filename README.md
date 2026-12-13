@@ -2,17 +2,35 @@
 
 A free, local practice tool for guitar and bass on Windows. Open a song, get a tab that scrolls in time with the recording, slow it down, loop the hard part, and play along with your instrument plugged in. Fretline listens and tells you whether you hit the notes.
 
-It's a self-made take on what Rocksmith and ToneLib Jam do, for any song you have instead of a fixed catalogue. Everything runs on your own PC, and nothing is uploaded anywhere.
+It's a self-made take on what Rocksmith and ToneLib Jam do, for any song you have instead of a fixed catalogue. Processing runs on your PC. Importing a link contacts YouTube. Local recordings stay on your machine.
 
-> **Status: 0.3.0, Windows.** Automated checks use local fixtures and recorded input. Physical guitars, audio interfaces and Rocksmith cables still need testing.
+> **Status: 0.4.0, Windows.** Automated checks use local fixtures and recorded input. Physical guitars, audio interfaces and Rocksmith cables still need testing.
 
-## Try the 3D highway
+## Start in the Library
 
-Press **Space** to play *Copper Coast*. For chords, click **Mix → Try chord study** to open *Ember Bay*. Both are original, local exercises. Or open your own fretted Guitar Pro or MusicXML part. Click **3D Highway** or press **H** to switch between the highway and the last tab layout. **Scroll** and **Page** still have their own zoom, notation and fretboard controls.
+Choose **6-String Guitar** or **4-String Bass**. Play *Copper Coast* for single notes or *Ember Bay* for chords. Both exercises work offline. For your own music, paste a YouTube video link and select **Generate Track**, or choose **Use local audio**. Use recordings you have permission to download. Choose **Open files** for a tab, a matching recording, or the manual draft workflow.
 
-- **Play at the amber line.** Each lane is a real string, low to high by default. String 1 is the highest. The labels below the line show string numbers and open pitches including capo and pitch shift. A tile is the written fret relative to the capo, and a hollow **0** means open. Play linked tiles together; each coloured ribbon shows how long that string rings. Techniques from the score are marked on the tile: **H** and **P** for hammer-ons and pull-offs, **PM** for palm mutes, **vib** for vibrato, an arrow for slides, a diamond for harmonics (with a dot when artificial), and a bend arrow sized to the bend, labelled ½, full or 1½.
+Generation needs the stem model installed by `setup.cmd`. YouTube import also needs `yt-dlp.exe` and `ffmpeg.exe` on your Windows PATH. Install them separately and restart Fretline. Choose a public video up to 15 minutes long. Live streams, playlists without a selected video and sign-in protected videos are unsupported. The downloader limits the source to 120 MB and does not use browser cookies.
+
+Fretline isolates the chosen instrument, estimates notes and maps them to standard tuning. Guitar generation can assign several simultaneous pitches to separate strings. It may miss quiet notes or include overtones, particularly with distorted or layered guitars. Use **Scroll → Draft** to check and edit the transcription. Out-of-range notes stay in the draft and are skipped in practice.
+
+## Play along in Practice
+
+- **Read the neck.** The camera follows your hand. Match each numbered block to its string when it reaches the near fretboard. A flat bar means open, a tail means hold and a box groups the notes in a chord. Hollow notes, angled tails and curved arrows show hammer-ons or pull-offs, slides and bends when present in the score.
+- **Set the view.** The low string starts at the bottom. Click **Low on bottom** to move it to the top. **Left-handed** reverses the fret numbers. Open **Studio** for the Mix, Sync, Draft and Input panels. **H** switches between the 3D view and tab.
+- **Loop the hard part.** Drag the A and B flags along the waveform. The slider covers 25–100% speed. The minus and plus buttons change it by five percentage points. **Count-in** adds four beats at the current speed. Song markers show below the waveform. Generated parts suggest sections from pitch and rhythm changes, with matching letters for similar passages. Use the pencil to label them Verse, Chorus or any name you prefer.
+- **Check your playing.** Click **Tuner**, start an input and play one open string at a time. Choose **Score** for timing feedback. Click the accuracy and streak display to collapse or expand it. Hits glow briefly on the matching strings.
+- **Hear yourself.** Open **Mixer** to balance backing, isolated instrument and live input. Both recording faders at 100% reconstruct the original mix. Turn the isolated part down to play it yourself. Monitoring starts muted. Wear headphones before raising Live input. If your interface already monitors the instrument directly, leave Live input at zero to avoid a delayed double.
+
+## Guitar Hero mode
+
+Choose **Guitar Hero** on the Practice toolbar for Fretline’s optional concert stage. Choose **Practice** to return to the plain fretboard.
+
+- **Play at the amber line.** Each lane is a real string, low to high by default. String 1 is the highest. The labels below the line show string numbers and open pitches including capo and pitch shift. Each coloured button shows the written fret relative to the capo. A hollow **0** means open. Play linked buttons together and hold each string until its ribbon ends. The buttons carry the score’s technique marks: **H** and **P** for hammer-ons and pull-offs, **PM** for palm mutes, **vib** for vibrato, an arrow for slides, a diamond for harmonics (with a dot when artificial), and a bend arrow sized to the bend, labelled ½, full or 1½.
 - **Switch to Neck.** The **Lanes** button toggles the **Neck** layout, and Fretline remembers your choice. Left to right is now the guitar neck, with real fret spacing (slightly evened out near the body so high frets stay readable), inlays at 3, 5, 7, 9 and 12, and the strings stacked on the board, string 1 on top as in tab. Notes fly in at their fret and string; open strings stretch across your hand's window. Chords are framed together, slides travel across the frets, and dashed outlines on the board show where your fingers go next. The camera follows your hand: the shaded band is your current position, and a blue **Move to** line on the floor announces the next shift before it arrives. Seeking jumps straight to the right position. With reduced motion on, the camera steps instead of gliding. **Mirror** puts the low string on top, and **Left-handed** flips the neck (the same setting as the fretboard's **Left-handed** button).
-- **Set the pace.** The magnifiers change look-ahead from 1.5 to 5 real seconds without changing playback speed. Shorten it to spread out fast passages. **Mirror** reverses the lane order. **F** gives the highway more room; **Esc** restores the tools.
+- **Preview chords.** On larger stages, the upper-left diagram shows the next chord or the one arriving now. Coloured dots show the fretted notes, **0** means open and **×** means skip that string. It follows the notes in the actual strum. When a name is missing, Fretline tries to infer it from the pitches.
+- **Set the stage.** The sun button switches between the concert and a dim practice view. Fretline remembers the setting. The lights pulse with the mapped beats and the rails mark the beat grid. In Score mode the eight segments beside the streak fill toward the next multiplier. Successful judgements send sparks from the played strings. Dim mode and Windows reduced motion disable the pulses and sparks while keeping the judgement symbols.
+- **Set the pace.** The magnifiers change look-ahead from 1.5 to 5 real seconds without changing playback speed. Shorten it to spread out fast passages. **Mirror** reverses the lane order. **F** hides the tools and compacts the transport for a full-width stage. **Esc** restores the studio.
 - **Jump to a note.** Click its fret, or use **comma / period** to go to the previous / next attack. These keys land at the exact note times, useful before setting A and B. The B / A line previews the next loop. The attack at B is outside the loop.
 - **Play along.** Without input the line is only a timing guide. Wait and Score use the regular input engine. A check or cross by the string shows a judged attack. A chord is judged together, not graded independently on each string. The Windows reduced-motion setting turns off the decorative hit effects; choose **Page** for a stationary score.
 - **When 3D is unavailable:** audio alone, drums, chord symbols and parts missing a string or fret on a practice target stay in their normal views. Create or edit a guitar/bass draft in its tab view, then switch to 3D. As in Score mode, unassigned draft notes aren't playable targets.
@@ -20,9 +38,9 @@ Press **Space** to play *Copper Coast*. For chords, click **Mix → Try chord st
 ## What it does
 
 - **Play along with tabs you have.** Opens Guitar Pro (GP3–GP8, GPX) and MusicXML files. The tab scrolls in time with your recording, lined up automatically, with manual sync points when the alignment needs help. Horizontal scroll or page view, any track. A fretboard under the tab shows where the current note and the next one sit. Its **Left-handed** button puts the nut on the right, and **Low on top** puts the lowest string on the top row. Add a scale overlay from the fretboard's **Scale** menu, with note names or intervals, or let **Guess key** suggest a key from the part. The overlay shows sounding pitch, so it moves with the pitch shift just like the expected input. Beside it, chords get a fingering diagram (muted and open strings, barre, name) with a strip of the chords coming next. Diagrams come from the chord definitions in a Guitar Pro file when it has them; otherwise they are worked out from the notes, in the part's own tuning and relative to the capo.
-- **Practise slowly.** Speed from 50% to 150% without changing pitch, shift pitch by semitones (handy for songs in a different tuning), loop any section. Jump between the song's sections (Verse, Chorus, Solo) from the tab's section markers, or mark your own.
+- **Practise slowly.** Change speed without changing pitch (up to 150% in the tab and concert views), shift pitch by semitones (handy for songs in a different tuning), loop any section. Jump between the song's sections (Verse, Chorus, Solo) from the tab's section markers, or mark your own.
 - **See the whole song at once.** A strip under the waveform has one cell per bar, with section names (yours included), the loop and the playhead. Click a bar to jump there; drag or Shift-click to loop bars. After a scored run each bar is coloured by how well it went, from coral to mint.
-- **Keep time.** **Beat** clicks every beat of the tab, accenting beat one, at any speed and through tempo changes and odd meters. **Count** plays one bar of clicks before playback starts and before every loop pass. The slider beside them sets the click volume.
+- **Keep time.** **Beat** clicks every beat of the tab, accenting beat one, at any speed and through tempo changes and odd meters. Outside Practice, **Count-in** plays one bar of clicks before playback starts and before every loop pass. The slider beside them sets the click volume.
 - **Split the song into stems.** Drums, bass, guitar, vocals, piano and the rest, separated on your GPU. Mute the guitar and play it yourself, or solo the bass to hear it clearly.
 - **Hear one side of the mix.** Many recordings pan the guitars hard left or right. Set the recording, or any stem, to **L** or **R** in Mix to hear that side alone in both ears. It's instant and needs no stem separation. Speed and pitch still work, and drafts and auto-align use the same side.
 - **No tab? Make a draft.** Fretline turns a bass line into tab, a single-note guitar part into tab, or a strummed song into a chord chart. Then fix it in the built-in editor and export it as MusicXML.
@@ -33,7 +51,7 @@ Press **Space** to play *Copper Coast*. For chords, click **Mix → Try chord st
 
 ### Install from the ZIP (no build tools needed)
 
-1. Download `fretline-0.3.0-windows-x64.zip` from the [Releases page](https://github.com/Ku-Tadao/fretline/releases) (or find it in `release\` if you built it yourself) and unzip it somewhere you have write access, such as `Documents\Fretline`.
+1. Download `fretline-0.4.0-windows-x64.zip` from the [Releases page](https://github.com/Ku-Tadao/fretline/releases) (or find it in `release\` if you built it yourself) and unzip it somewhere you have write access, such as `Documents\Fretline`.
 2. In that folder, right-click `setup.cmd` and choose **Open** (or double-click it). It downloads a private copy of Python and the AI models (about 270 MB, all kept inside the Fretline folder) and checks every file's SHA-256. It takes a few minutes and only has to run once.
 3. Start `fretline.exe`.
 
@@ -60,7 +78,7 @@ To uninstall, delete the folder.
 2. Press Space to play. Use **Speed**, **Pitch** and **Loop section** (set A and B while listening) at the bottom.
    Next to the bar number, pick a section to jump to it, or press **Page Up / Page Down** for the previous / next one. The loop button beside it sets A and B to the current section, following your sync points. Songs without section markers start with none: the pencil adds, renames or removes a section at the current bar, saved for that song on this PC.
 3. To build speed automatically, set an A–B loop of at least half a second and open **Trainer** next to B. Choose a starting speed, target, increment and number of passes per step. **Start at A** queues the trainer if paused, or restarts the loop if playing. It holds the target speed once reached. Seeking, editing the loop, manually changing speed, or switching to Wait mode turns the trainer off. Opening a new song also restores the normal playback speed.
-4. The panels on the right:
+4. Click **Studio** in Practice to show the panels on the right.
    - **Mix:** separate stems, then mute or solo each one. **L / LR / R** picks the left channel, stereo or the right channel for the recording or each stem.
    - **Sync:** check that the tab lines up with the recording. Add a sync point at any bar if it drifts.
    - **Draft:** create a tab or chord chart from the recording when you have no tab. Click a note to edit it.
@@ -92,7 +110,7 @@ Takes are stored as WAV files in `%APPDATA%\local.fretline.practice\takes`. Toge
 
 ## What to expect from drafts
 
-Automatic transcription is hard, and the free state of the art is uneven. Measured on synthesized versions of four real tabs (see [RESULTS.md](RESULTS.md)):
+The following measurements cover the manual Draft workflow on synthesized versions of four real tabs (see [RESULTS.md](RESULTS.md)). Generate Track uses a separate polyphonic guitar pass.
 
 | Kind of part | Result |
 | --- | --- |
@@ -107,10 +125,10 @@ Fret positions are chosen automatically and match what the tab's author wrote ab
 
 - **No physical instrument has been tested.** Listening was tested with recordings fed through the same code path the live input uses. Real latency, ASIO drivers, the Rocksmith cable and microphones are untested.
 - **Transcription has only been measured on synthesized audio**, not real recordings.
-- **Strummed guitar gives no usable single-note draft.** Use the chord chart; the app doesn't suggest that by itself yet.
+- **Strummed guitar** can be ambiguous. Try Generate Track for fretted chords or the manual chord chart for a simpler summary.
 - **Fast repeated bass notes at the same pitch can merge** into one, and **very fast songs can be detected at half tempo**. Fix tempo and bar 1 in the Draft panel.
 - **Chord charts** only know major and minor triads.
-- **Songs are remembered on this PC only.** Fretline recognises a song by the contents of its files, not their location, and restores sync points, the A–B loop, speed, pitch, part, view, stem mix, the L/R channel choice and an edited draft. It keeps the tab and a reference to the recording, never the audio itself. Stems are not kept; separate them again and your last mix comes back. If a recording was moved or deleted, open it again and its settings return. Export drafts as MusicXML to keep them elsewhere. The file rounds time to sixteenth notes and preserves chords, dotted rhythms and ties across bars on that grid.
+- **Songs are remembered on this PC only.** Fretline recognises a song by the contents of its files, not their location, and restores sync points, the A–B loop, speed, pitch, part, view, stem mix, the L/R channel choice and an edited draft. For **Open files**, it keeps the tab and a reference to the recording. Separate stems again to restore the mix. **Generate Track** and **Use local audio** save copies of both the recording and the selected stem in local app storage for offline playback. Use the × on a library row to forget that track and delete those copies. Recent songs holds up to 40 entries, fewer if storage runs low. If a recording was moved or deleted, open it again and its settings return. Export drafts as MusicXML to keep them elsewhere. The file rounds time to sixteenth notes and preserves chords, dotted rhythms and ties across bars on that grid.
 - **Windows only.**
 
 ## Build from source
@@ -141,7 +159,11 @@ npm run release
 npm run check
 ```
 
-This runs every automated check:
+The suite uses local fixtures by default. To test importing a video, set the environment variable `FRETLINE_TEST_YOUTUBE` to an authorised video URL before running `node tests/practice-live.mjs`.
+
+Checks include the following.
+
+- the Library, generation, offline reopening, tuner, live mixer, chord detection, practice controls and both concert layouts
 - CPU stem reconstruction, error recovery, and GPU parity if DirectML is available
 - the input detector on recorded audio (including a 5-string's low B, noise and 50 Hz hum)
 - PortAudio library selection, recording-clock scoring, replay, loop and wait behaviour, and per-bar accuracy for the song overview
@@ -159,7 +181,7 @@ The measurement and part of the desktop test use tabs in `test-songs/`. That fol
 ### How it fits together
 
 - `src/` is the TypeScript frontend: alphaTab for tabs, Signalsmith Stretch for slow-down, the draft editor, scoring and wait mode.
-- `src/highway-model.ts` maps the same practice targets and sync points into recording time. A perspective camera projects visible attacks and releases onto a canvas. `highway-scene.ts` caches original scenery; `highway-paint.ts` draws the notes and real practice feedback. There is no game clock, network asset or additional library.
+- `src/highway-model.ts` maps the same practice targets and sync points into recording time. A perspective camera projects visible attacks and releases onto a canvas. `highway-scene.ts` caches the local arena backdrop and deck. `highway-paint.ts` and `highway-neck.ts` share button, ribbon and judgement effects in `highway-effects.ts`. There is no game clock, network asset or additional library.
 - `src-tauri/` is the Rust shell. It starts the Python worker and passes audio to it.
 - `engine/` is the Python worker: stem separation, beat tracking, transcription, alignment and live input, all running on ONNX Runtime with DirectML.
 - `scripts/` holds setup, packaging and test scripts; `tests/` holds the checks.
@@ -172,7 +194,7 @@ A few design choices, with reasons:
 
 ## Legal
 
-Fretline only works on files you give it. It doesn't download from YouTube or other sites, scrape tab sites, or open Rocksmith custom songs. Use music you have the right to practise with. Sharing the recordings, stems or tabs it makes may not be allowed where you live, even when making them for yourself is.
+Only import recordings you have permission to use. Fretline supports local files and individual public YouTube videos. Sharing the recordings, stems or tabs it makes may not be allowed where you live, even when making them for yourself is.
 
 ## Licence
 

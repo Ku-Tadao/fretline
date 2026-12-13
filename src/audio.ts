@@ -69,6 +69,7 @@ export class Transport {
   grid?:Grid
   metronome=false
   countIn=false
+  fourBeats=false
   clickVolume=0.6
   playing=false
   duration=0
@@ -195,7 +196,8 @@ export class Transport {
   /** One bar of count-in at time s, if enabled and the song has a bar grid. */
   private measure(s:number){
     const m=this.countIn?this.grid?.bar(s):null
-    return m&&m.length>0&&m.beats>0?m:null
+    if(!m||m.length<=0||m.beats<=0)return null
+    return this.fourBeats?{length:m.length*4/m.beats,beats:4}:m
   }
   private hush(){
     const now=this.ctx?.currentTime??0

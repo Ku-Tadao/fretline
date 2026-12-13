@@ -1,3 +1,4 @@
+import { invoke } from '@tauri-apps/api/core'
 import { job,pushAudio,features,type InputEvent,type Connected } from './native'
 import { pitchName,clamp } from './music'
 import { Scorer,WaitCursor,matches,type Judgement } from './scoring'
@@ -56,10 +57,14 @@ function header(){
   live.classList.toggle('on',!!state.connected)
   live.querySelector('span')!.textContent=state.connected?state.connected.driver:state.running?'Connecting…':'Input off'
   $('hud').hidden=!(state.mode==='score'&&state.connected)
+  $('practiceStats').hidden=$('hud').hidden
+  if($('liveMix'))input('liveMix').disabled=!state.connected
 }
 
 // Streak multiplier: every 8 notes in a row adds one, up to four times the points.
 const multiplier=()=>Math.min(4,1+Math.floor(state.streak/8))
+
+export const stageMultiplier=()=>state.connected&&state.mode==='score'?multiplier():1
 
 /** One judged note: keep the streak and points, and update the live scoreboard on the stage. */
 function judged(index:number,j:Judgement,dt=0){
@@ -79,7 +84,9 @@ function judged(index:number,j:Judgement,dt=0){
 function scoreboard(bump=false){
   const hud=$('hud'),mult=multiplier(),s=state.scorer?.stats()
   hud.dataset.heat=String(mult)
+  hud.style.setProperty('--progress',mult===4?'100%':(state.streak%8)*12.5+'%')
   set('hudStreak',String(state.streak))
+  set('practiceScore',(s?.total?Math.round(s.accuracy*100)+'%':'—')+' accuracy   ·   '+state.streak+' streak')
   set('hudMult',mult>1?'×'+mult:'')
   set('hudScore',state.points.toLocaleString('en'))
   set('hudAcc',s?.total?Math.round(s.accuracy*100)+'% accuracy':'Play along to score')
@@ -104,7 +111,53 @@ async function loadDevices(app:Studio){
   if(app.selected==='input') inputPanel(app)
 }
 
+// The same mono ring feeds recorded takes, tuning and optional monitoring.
+// Schedule short contiguous buffers on the output clock, skipping stale audio.
+let monitor:GainNode|undefined
+let through=0,nextOutput=0,reading=false
+export const hasInput=()=>!!state.connected
+export const monitorVolume=()=>monitor?.gain.value??0
+export function setMonitor(app:Studio,volume:number){
+  const ctx=app.audio.context
+  if(!monitor){
+    monitor=ctx.createGain()
+    monitor.connect(ctx.destination)
+  }
+  monitor.gain.value=clamp(volume,0,1)
+  if(volume)void ctx.resume()
+}
+async function listenBack(app:Studio,time:number){
+  const bus=monitor,rate=state.connected?.sampleRate
+  if(!rate||!bus?.gain.value||reading)return
+  const end=Math.round(time*rate/512)*512
+  const first=Math.max(through,end-Math.max(2048,Math.round(rate*.08)))
+  if(end<=first)return
+  reading=true
+  try{
+    const ctx=app.audio.context
+    const buf=ctx.createBuffer(1,end-first,rate),out=buf.getChannelData(0)
+    for(let i=first;i<end;){
+      const offset=i%(960*rate)
+      const pcm=new Int16Array(await invoke<ArrayBuffer>('read_input',{offset:offset*2,length:(end-i)*2}))
+      const n=Math.min(pcm.length,end-i,960*rate-offset)
+      if(!n)return
+      for(let j=0;j<n;j++)out[i-first+j]=pcm[j]/32768
+      i+=n
+    }
+    if(monitor!==bus||!bus.gain.value)return
+    through=end
+    if(nextOutput<ctx.currentTime||nextOutput>ctx.currentTime+.12)nextOutput=ctx.currentTime+.025
+    const src=ctx.createBufferSource()
+    src.buffer=buf;src.connect(bus);src.start(nextOutput)
+    nextOutput+=buf.duration
+  }catch(e){bus.gain.value=0;problem(e)}
+  finally{reading=false}
+}
+
 function stop(){
+  monitor?.disconnect()
+  monitor=undefined;through=nextOutput=0
+  if($('liveMix'))input('liveMix').value='0'
   marks.length=0
   state.running?.abort()
   state.running=undefined
@@ -166,6 +219,7 @@ function strikeTime(app:Studio,e:InputEvent,age:number){
 
 function onInput(app:Studio,e:InputEvent){
   state.last=e
+  void listenBack(app,e.time)
   if(app.audio.playing) noteInput(app,e,strikeTime(app,e,0),accuracy)
   const clock=performance.now()
   if(e.onset!==null) state.lastOnset=clock
@@ -354,6 +408,7 @@ export function inputPanel(app:Studio){
       <small>ASIO gives the lowest latency with an audio interface. WASAPI exclusive suits a Rocksmith cable. Microphones work through any driver; use headphones so the song doesn't leak in.</small>
     </div>
     <div class="tunerbox stack">
+      ${state.connected?'':'<small class="tunerHelp">Start an input, then play one open string at a time.</small>'}
       <div class="row"><b id="inNote" class="tuner">–</b><span id="inCents"></span><span class="spacer"></span><small>${state.connected?`${esc(state.connected.driver)} · ${state.connected.sampleRate} Hz${state.connected.latency?` · ${state.connected.latency} ms driver latency`:''}`:''}</small></div>
       <div class="needle" title="Tuning: centre is in tune"><i id="inNeedle"></i></div>
       <div class="meter" title="Input level"><i id="inLevel"></i></div>

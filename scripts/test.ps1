@@ -13,6 +13,7 @@ function Invoke-Check($name, [scriptblock]$run) {
 Invoke-Check 'Fixtures' { & $py -I -B tests/fixtures.py }
 Invoke-Check 'Type check' { .\node_modules\.bin\tsc.cmd --noEmit }
 Invoke-Check 'Stem model, GPU vs CPU' { & $py -I -B -u tests/check_split.py }
+Invoke-Check 'Single notes and guitar chords' { & $py -I -B tests/check_polyphony.py }
 Invoke-Check 'Input detector on recorded audio' { & $py -I -B -u tests/check_capture.py }
 Invoke-Check 'Input backend selection' { & $py -I -B -u tests/check_backend.py }
 Invoke-Check 'Scoring, practice transport and MusicXML round trips' { npm run test }
@@ -20,6 +21,7 @@ if (-not $SkipDesktop) {
   Invoke-Check 'Release build' { npm run release }
   Invoke-Check 'Desktop: player and test songs' { node tests/desktop.mjs }
   $env:FRETLINE_PROCESSOR = 'auto'
+  Invoke-Check 'Desktop: library, trainer and generation' { node tests/practice-live.mjs }
   Invoke-Check 'Desktop: 3D highway, positions, practice feedback and controls' { node tests/highway-live.mjs }
   Invoke-Check 'Desktop: sync and GPU stems' { node tests/pair.mjs }
   Invoke-Check 'Desktop: device discovery failures and retry' { node tests/device-retry.mjs }

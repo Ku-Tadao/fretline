@@ -104,7 +104,7 @@ export class Overview {
   private focusCell(i:number){ this.rove(i);this.cells[i].focus() }
   private label(i:number){
     const b=this.bars[i],acc=this.heat[i]
-    return `Bar ${b.no+1}`+(barSection(b)?`, ${barSection(b)}`:'')+(acc==null?'':`, ${Math.round(acc*100)}% hit`)
+    return (b.no<0?'Pickup':`Bar ${b.no+1}`)+(barSection(b)?`, ${barSection(b)}`:'')+(acc==null?'':`, ${Math.round(acc*100)}% hit`)
   }
   /** Layout from the bars and the sync map. Cheap when nothing moved. */
   render(){
@@ -112,7 +112,7 @@ export class Overview {
     // A new song or part starts with an empty map.
     const owner=s&&s.track+"|"+s.useDraft
     if(this.owner!==s||this.part!==owner){this.owner=s;this.part=owner;this.heat=[];this.layout=''}
-    const show=!!s&&!app.draft&&this.bars.length>0&&dur>0
+    const show=!!s&&this.bars.length>0&&dur>0
     this.root.hidden=!show
     if(!show){this.cells=[];this.starts=[];this.layout='';return}
     this.starts=this.bars.map(b=>app.toAudio(b.start))
@@ -124,6 +124,7 @@ export class Overview {
     let open=-1
     const close=(until:number)=>{
       if(open<0) return
+      if(this.bars[open].no<0&&names[open]==='Pickup'&&(until-this.starts[open])/dur<.055)return
       const left=clamp(this.starts[open]/dur,0,1)
       sections.push(`<span style="left:${pct(left)};width:${pct(Math.max(0,Math.min(1,until/dur)-left))}">${esc(names[open])}</span>`)
     }

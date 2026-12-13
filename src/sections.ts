@@ -26,7 +26,7 @@ export const sectionAt=(list:Section[],score:number)=>indexAt(list,score,s=>s.st
 let list:Section[]=[], marks:Marks={}, key='', shown=-2
 /** A bar's section name with this song's edits applied, for the overview strip. */
 export const barSection=(b:Bar)=>(marks[b.no]??b.section).trim()
-const storeKey=(app:Studio)=>'fretline.sections:'+app.song.title+':'+app.song.chart!.score.masterBars.length
+const storeKey=(app:Studio)=>'fretline.sections:'+app.song.title+':'+(app.song.chart?.score.masterBars.length??app.song.id??app.bars.length)
 
 function save(app:Studio){
   if(Object.keys(marks).length) localStorage.setItem(key,JSON.stringify(marks))
@@ -36,14 +36,14 @@ function save(app:Studio){
 const barAt=(app:Studio)=>Math.max(0,indexAt(app.bars,app.toScore(app.audio.position+0.01),b=>b.start))
 
 export function sectionsRefresh(app:Studio){
-  const chart=app.draft?undefined:app.song.chart
+  const chart=app.draft||app.song.chart
   $('sections').hidden=!chart
   if(!chart){list=[];marks={};key='';return}
   const k=storeKey(app)
   if(k!==key){key=k;try{marks=JSON.parse(localStorage.getItem(k)||'{}')}catch{marks={}}}
   list=sections(app.bars,marks)
   const pick=select('section')
-  pick.innerHTML=list.length?list.map((s,i)=>`<option value="${i}">${esc(s.name)} · bar ${app.bars[s.first].no+1}</option>`).join('')
+  pick.innerHTML=list.length?list.map((s,i)=>`<option value="${i}">${esc(s.name)}${app.bars[s.first].no<0?'':' · bar '+(app.bars[s.first].no+1)}</option>`).join('')
     :'<option value="-1">No sections</option>'
   // With no sections yet, the row is just one labelled button to add the first.
   pick.hidden=button('sectionLoop').hidden=!list.length
@@ -86,7 +86,7 @@ export function setupSections(app:Studio){
     const bar=app.bars[barAt(app)]
     if(!bar) return
     const name=(marks[bar.no]??bar.section).trim()
-    $('sectionAt').textContent=`Bar ${bar.no+1}`
+    $('sectionAt').textContent=bar.no<0?'Pickup':`Bar ${bar.no+1}`
     input('sectionName').value=name
     button('sectionRemove').hidden=!name
     dialog('sectionDlg').showModal()

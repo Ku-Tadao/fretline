@@ -4,7 +4,7 @@ import type { Stereo } from './music'
 import { clamp } from './music'
 import type { Studio } from './studio'
 
-type Action='align'|'split'|'draft'|'devices'|'listen'
+type Action='download'|'align'|'split'|'draft'|'devices'|'listen'
 type Progress = {type:'progress';message:string;fraction:number}
 export type InputEvent = {type:'input'; level:number; midi:number|null; cents:number; onset:number|null; peaks:number[][]; dropped:number; time:number}
 export type Connected = {type:'connected';sampleRate:number;driver:string;channels:number;latency:number}
@@ -69,4 +69,23 @@ export async function receiveStem(stem:number,frames:number,signal:AbortSignal):
     }
   }
   return [left,right]
+}
+
+
+/** Interleaved worker PCM as a portable recording for the local library. */
+export async function receiveWav(stem:number,frames:number,signal:AbortSignal){
+  const header=new DataView(new ArrayBuffer(44))
+  const tag=(i:number,t:string)=>[...t].forEach((ch,k)=>header.setUint8(i+k,ch.charCodeAt(0)))
+  tag(0,'RIFF');tag(8,'WAVEfmt ');tag(36,'data')
+  for(const [i,n] of [[4,36+frames*4],[16,16],[24,44100],[28,176400],[40,frames*4]])header.setUint32(i,n,true)
+  for(const [i,n] of [[20,1],[22,2],[32,4],[34,16]])header.setUint16(i,n,true)
+  const parts:BlobPart[]=[header]
+  for(let offset=0;offset<frames*4;){
+    signal.throwIfAborted()
+    const block=await invoke<ArrayBuffer>('read_stem',{stem,offset})
+    if(!block.byteLength||offset+block.byteLength>frames*4)throw Error('Incomplete audio. Try again.')
+    parts.push(block)
+    offset+=block.byteLength
+  }
+  return new File(parts,'Recording.wav',{type:'audio/wav'})
 }

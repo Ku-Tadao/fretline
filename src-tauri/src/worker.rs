@@ -165,7 +165,7 @@ fn execute(
 ) -> Reply<Value> {
     let slot = match action.as_str() {
         "devices" | "listen" => "input",
-        "split" | "align" | "draft" => "analysis",
+        "split" | "align" | "draft" | "download" => "analysis",
         _ => return Err("Unknown operation".into()),
     };
     workspace.runtime_check()?;
@@ -264,14 +264,18 @@ pub async fn run_job(
 
 /// Raw input from the running (or last) listen job: mono int16 ring written by engine/capture.py.
 #[tauri::command]
-pub fn read_input(workspace: State<'_, Workspace>, offset: u64) -> Reply<Response> {
+pub fn read_input(
+    workspace: State<'_, Workspace>,
+    offset: u64,
+    length: Option<u64>,
+) -> Reply<Response> {
     if offset > MAX_TAPE || !offset.is_multiple_of(2) {
         return Err("Invalid input request".into());
     }
     let mut file = File::open(workspace.scratch.path().join("input.pcm")).map_err(message)?;
     file.seek(SeekFrom::Start(offset)).map_err(message)?;
     let mut bytes = Vec::new();
-    file.take(BLOCK as u64)
+    file.take(length.unwrap_or(BLOCK as u64).min(BLOCK as u64))
         .read_to_end(&mut bytes)
         .map_err(message)?;
     Ok(Response::new(bytes))

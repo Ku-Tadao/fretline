@@ -54,7 +54,53 @@ def snap(notes,wave):
     return notes
 
 
-def guitar(wave,progress):
+def guitar_parts(frame, onset, dt, duration):
+    """Keep distinct, sustained voices. Group a short strum into one attack."""
+    events = []
+    for midi in range(40, 89):
+        level = frame[:, midi - 21]
+        hits = onset[:, midi - 21]
+        strong = level >= .27
+        # A one-frame dip shouldn't split a ringing string.
+        strong[1:-1] |= strong[:-2] & strong[2:]
+        starts = strong & ~np.r_[False, strong[:-1]]
+        again = strong & (hits > .52) & (hits >= np.roll(hits, 1)) & (hits > np.roll(hits, -1))
+        edges = np.flatnonzero(starts | again | (~strong & np.r_[False, strong[:-1]]))
+        for i, j in zip(edges, np.r_[edges[1:], len(level)]):
+            if not strong[i]:
+                continue
+            t = i * dt
+            length = min(j * dt, duration) - t
+            if length < .068:
+                continue
+            confidence = float(level[i:j].mean())
+            if confidence < .34 or (hits[max(0, i-2):i+4].max() < .28 and confidence < .54):
+                continue
+            events.append(dict(start=round(t, 4), dur=round(length, 4), pitch=midi,
+                               confidence=round(confidence, 3)))
+    events.sort(key=lambda e: e['start'])
+    group = -1
+    for note in events:
+        if note['start'] - group > .043:
+            group = note['start']
+        note['dur'] = round(note['dur'] + note['start'] - group, 4)
+        note['start'] = group
+    # A weaker simultaneous octave is frequently the fundamental's first
+    # or third overtone. Compare across adjacent model windows.
+    clean = []
+    for n in events:
+        k = round(n['start']/dt)
+        if n['confidence'] < .5 and any(
+            frame[max(0, k-2):k+8, n['pitch'] - gap - 21].mean() > n['confidence']
+            for gap in (12, 24) if n['pitch'] - gap >= 40
+        ):
+            continue
+        if n['dur'] >= .08 or n['confidence'] >= .6:
+            clean.append(n)
+    return clean
+
+
+def guitar(wave,progress,polyphonic=False):
     net=load('basic-pitch.onnx')
     # The published model predicts 172 time bins and 88 pitches (A0 to C8).
     length=43844
@@ -74,6 +120,10 @@ def guitar(wave,progress):
     frame=np.concatenate(frames)
     onset=np.concatenate(onsets)
     dt=stride/142/22050
+    if polyphonic:
+        notes = guitar_parts(frame, onset, dt, len(wave)/22050)
+        if notes:
+            return notes
     # Select one melodic voice. Group sustained pitches and reject isolated weak harmonics.
     frame[:,:12]=0
     frame[:,70:]=0
@@ -154,7 +204,7 @@ def transcribe(audio,config,progress):
     notes=[]
     symbols=[]
     if kind=='guitar':
-        notes=guitar(wave,progress)
+        notes=guitar(wave,progress,config.get('polyphonic',False))
         detail='Basic Pitch'
         if not notes:
             line=mono(audio,channel,4)

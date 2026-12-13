@@ -13,6 +13,7 @@ export type SongState={
 }
 export type Saved={
   id:string; title:string; artist:string; part:string; tuning:string; opened:number
+  duration?:number; thumb?:string; instrument?:string
   tab?:string; audio?:string // file names, for messages
   state:SongState
 }

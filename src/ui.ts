@@ -1,6 +1,10 @@
 import { clamp,clock } from './music'
 
 const paths={
+ library:'M4 4v16M9 4v16M14 4l6 16',
+ tuner:'M7 3v8a5 5 0 0010 0V3m-5 13v6',
+ link:'M10 14a5 5 0 007 0l3-3a5 5 0 00-7-7l-2 2m3 4a5 5 0 00-7 0l-3 3a5 5 0 007 7l2-2',
+ lights:'M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10l2 2M5 19l2-2M17 7l2-2M17 12a5 5 0 11-10 0 5 5 0 0110 0',
  highway:'M3 21L9 3h6l6 18M12 3v18M6 13h12M4 18h16',
  play:'M6 4l13 8-13 8z', pause:'M8 4v16M16 4v16', home:'M5 5v14M19 5L8 12l11 7z',
  prev:'M11 6l-6 6 6 6M19 6l-6 6 6 6', next:'M5 6l6 6-6 6M13 6l6 6-6 6',
@@ -64,26 +68,32 @@ export function shell(){
   $('studio').innerHTML=`
   <header ${drag}>
     <div class="brand" ${drag}><img src="/fretline.svg" alt="" ${drag}><span ${drag}>Fretline</span></div>
+    <button id="libraryBtn">${icon('library')}Library</button>
     <div class="song" ${drag}><h1 id="title" ${drag}>Fretline</h1>
       <div class="sub" ${drag}><span id="artist" ${drag}></span><span id="source" ${drag}></span><span id="bpm" ${drag}></span></div>
     </div>
     <div class="actions" ${drag}>
-      <button id="live" title="Set up an instrument input"><i></i><span>Input off</span></button>
+      <button id="practiceStats" hidden title="Hide accuracy and streak" aria-pressed="true"><span id="practiceScore"></span></button>
+      <button id="tuner">${icon('tuner')}Tuner</button>
+      <button id="live" aria-label="Audio input settings" title="Set up an instrument input">${icon('settings')}<i></i><span>Input off</span></button>
       <button id="open">${icon('open')}Open files</button>
       ${tool('help','help','Keyboard shortcuts and help')}
       <div class="win" id="winControls" hidden>${tool('winMin','minus','Minimize')}${tool('winMax','winMax','Maximize')}${tool('winClose','close','Close')}</div>
     </div>
   </header>
+  <main id="library"></main>
   <section class="work">
     <section class="sheet">
       <div class="toolbar">
+        <button id="studioTools">${icon('mix')}Studio</button>
         <div class="pick"><select id="part" aria-label="Practice part"></select></div>
         <span id="tuning"></span>
         <div class="spacer"></div>
-        <div class="segmented">${tool('scroll','scroll','Horizontal scrolling tab','Scroll')}${tool('page','page','Page view','Page')}${tool('highway','highway','3D note highway (H)','3D Highway')}</div>
+        <div class="segmented">${tool('scroll','scroll','Horizontal scrolling tab','Scroll')}${tool('page','page','Page view','Page')}${tool('highway','highway','Practice fretboard (H)','Practice')}</div>
         <button id="staff" title="Show standard notation too">Notation</button><button id="boardToggle" title="Show where the notes sit on the neck">Fretboard</button>
+        <button id="heroMode">Guitar Hero</button>
         <button id="layout" title="Switch between string lanes and the guitar neck">Lanes</button><button id="mirror" title="Reverse the lane order for left-handed practice">Mirror</button><button id="lefty" title="Flip the neck for left-handed players">Left-handed</button>
-        <button id="wide" title="Hide tools for a wider stage (F)">Focus</button>
+        ${tool('stageLights','lights','Concert lighting and hit effects')}<button id="wide" title="Hide tools for a wider stage (F)">Focus</button>
         <div class="zoomer">${tool('smaller','zoomOut','Zoom out')}<span id="zoom">125%</span>${tool('larger','zoomIn','Zoom in')}</div>
       </div>
       <div class="surface" id="surface">
@@ -106,8 +116,10 @@ export function shell(){
   </section>
   <footer>
     <div class="timeline"><time id="elapsed">0:00</time>
-      <div id="wavearea"><canvas id="wave"></canvas><div id="loopSpan"></div><div id="head"></div>
+      <div id="wavearea"><div class="waveClip"><canvas id="wave"></canvas><div id="loopSpan"></div><div id="head"></div></div>
         <input id="seek" type="range" aria-label="Seek recording" min="0" max="20" step="0.001" value="0">
+        <button id="draga" role="slider" aria-label="Loop start" aria-valuemin="0">A</button>
+        <button id="dragb" role="slider" aria-label="Loop end" aria-valuemin="0">B</button>
         <span id="tip" hidden></span></div>
       <time id="duration">0:20</time>
     </div>
@@ -118,17 +130,18 @@ export function shell(){
     <div class="transport">
       <div class="controls">${tool('home','home','Start (Home)')}${tool('back','prev','Previous bar (Left)')}${tool('play','play','Play or pause (Space)')}${tool('forward','next','Next bar (Right)')}</div>
       <div class="modules">
-        <div class="control"><label for="rate">Speed</label><div>${tool('slower','minus','Slower (−)')}<button id="rate" title="Reset speed">100%</button>${tool('faster','plus','Faster (+)')}</div></div>
+        <div class="control"><label for="rate">Speed</label><div>${tool('slower','minus','Slower by 5% (−)')}<input type="range" min="25" max="100" step="1" value="100" aria-label="Speed percentage" id="tempo"><button id="rate" title="Reset speed">100%</button>${tool('faster','plus','Faster by 5% (+)')}</div></div>
         <div class="control"><label for="shift">Pitch</label><div>${tool('down','minus','Down a semitone')}<button id="shift" title="Reset pitch">0 st</button>${tool('up','plus','Up a semitone')}</div></div>
         <div class="control"><label for="repeat">Loop</label><div><button id="pointA" title="Set loop start here ([)">A</button>${tool('repeat','loop','Toggle loop (L)')}<button id="pointB" title="Set loop end here (])">B</button><button id="trainer" aria-label="Speed trainer" aria-haspopup="dialog" aria-pressed="false">Trainer</button></div></div>
-        <div class="control"><label for="metro">Click</label><div><button id="metro" title="Metronome click on every beat">Beat</button><button id="countIn" title="Count in one bar before playing">Count</button><input type="range" id="clickVolume" aria-label="Click volume" title="Click volume" min="0" max="100" value="60"></div></div>
+        <div class="control"><label for="metro">Click</label><div><button id="metro" title="Metronome click on every beat">Beat</button><button id="countIn" title="Count in before playing">Count-in</button><input type="range" id="clickVolume" aria-label="Click volume" title="Click volume" min="0" max="100" value="60"></div></div>
       </div>
-      <div class="volume">${tool('mute','audio','Mute playback (M)')}<input type="range" id="volume" aria-label="Playback volume" value="68" min="0" max="100"></div>
+      <div class="volume"><button id="quickMix" aria-expanded="false">${icon('mix')}Mixer</button>${tool('mute','audio','Mute playback (M)')}<input type="range" id="volume" aria-label="Playback volume" value="68" min="0" max="100"></div>
     </div>
+    <div id="mixPop" hidden></div>
   </footer>
   <div id="toast" role="status" hidden></div>
   <div id="drop" hidden><div>${icon('download')}<b>Drop a tab, a recording or both</b></div></div>
-  <div id="busy" hidden><div class="wait"><b id="status"></b><progress id="progress" max="1"></progress><button id="cancel">Cancel</button></div></div>
+  <div id="busy" hidden><div class="wait"><ol id="pipeline" hidden></ol><b id="status"></b><progress id="progress" max="1"></progress><button id="cancel">Cancel</button></div></div>
   <input id="addAudio" type="file" accept="${audioTypes}" hidden>
   <input id="addTab" type="file" accept="${scoreTypes}" hidden>
   <dialog id="openDlg">
@@ -158,12 +171,15 @@ export function shell(){
   </dialog>
   <dialog id="helpDlg" class="wide"><form method="dialog"><h2>Practising with Fretline</h2><button aria-label="Close">${icon('close')}</button></form>
     <h3>Getting started</h3>
+    <p>In Library, choose guitar or bass and paste a YouTube link or select local audio. Use recordings you have permission to download. Generated parts are estimates. Check fingerings in Studio → Draft.</p>
     <p>Open a tab to hear a synthesized arrangement. Add the matching recording in Mix. Check the alignment in Sync. If you only have audio, start in Draft.</p>
     <h3>Loops and sections</h3>
     <p>Click a beat to seek. Set A and B as you listen, then use Loop to repeat that section. Pick a section by the bar number to jump to it, or loop it. Add your own sections, or rename the file's, at the current bar.</p>
     <p>The strip under the waveform has one cell per bar: click one to jump there, or drag or Shift-click to loop bars. After a scored run it shows how well each bar went. Open Trainer next to B to build up to a target speed over several passes. Pitch moves the recording and expected input in semitones.</p>
-    <h3>3D Highway</h3>
-    <p>Play the frets at the amber line. A hollow 0 is an open string. Linked frets form a chord. Follow each coloured ribbon until it ends. Click a fret to seek. Mirror reverses the lanes. Zoom changes how many seconds you can see ahead.</p>
+    <h3>Practice</h3>
+    <p>Strike each coloured block as it reaches the matching string. A wide bar means open. Play boxed notes together and hold for the length of the tail. Flip the low string to the top or bottom. Drag A and B on the waveform to loop. Count gives four clicks. Use headphones before raising Live input in Mixer.</p>
+    <h3>Guitar Hero</h3>
+    <p>Play the frets at the amber line. A hollow 0 is an open string. Linked frets form a chord. Follow each coloured ribbon until it ends. Click a fret to seek. Mirror reverses the lanes. Zoom changes how many seconds you can see ahead. Switch Lanes to Neck to follow your fretting hand. The sun button dims the crowd and disables stage lighting and hit sparks. Checks and crosses show real judgements.</p>
     <p>Neck turns the stage into the guitar neck, frets left to right: the camera follows your hand, the shaded band is your hand position, and a blue line announces the next shift. Ghost outlines on the board show where your fingers go next. Left-handed flips the neck.</p>
     <h3>Keys</h3>
     <div class="keys">${[['Play or pause','Space'],['Previous / next bar','←   →'],['Start','Home'],['Set A / B','[   ]'],['Loop','L'],['Previous / next section','PgUp   PgDn'],['Slower / faster','−   +'],['Mute','M'],['Open files','Ctrl O'],['Skip wait target','Enter'],['Toggle 3D highway','H'],['Focus / restore tools','F / Esc'],['Previous / next 3D note',',   .'],['Loop bars in the overview','Shift ←  →']].map(([text,key])=>`<div>${text}<kbd>${key}</kbd></div>`).join('')}</div>

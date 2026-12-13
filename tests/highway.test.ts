@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import * as alphaTab from '@coderline/alphatab'
-import { camera, fretMid, fretX, fullyFretted, handPositions, inlay, mapHighway, neckCamera, neckView, neckViews, stepTarget, visible, visibleHands, type WindowClock } from '../src/highway-model.ts'
+import { beatLight, camera, fretMid, fretX, fullyFretted, handPositions, inlay, mapHighway, neckCamera, neckView, neckViews, stepTarget, visible, visibleHands, type WindowClock } from '../src/highway-model.ts'
 import { demoChart, demoStems } from '../src/demo.ts'
 import { channels, mix } from '../src/audio.ts'
 import { exportXml } from '../src/draft-data.ts'
@@ -216,4 +216,27 @@ test('alphaTab note effects become slides, legato, palm mutes, harmonics, vibrat
   assert.equal(n[10].slideTo,10)
   assert.equal(n[11].bend,1)
   assert.equal(n[1].bend,undefined)
+})
+
+
+test('stage lighting follows the mapped beat, transport rate and loop start',()=>{
+  const bars=[{no:0,start:0,end:2,beats:4,denominator:4,bpm:120,section:''}]
+  const map=mapHighway([],bars,6,t=>t*2+1)
+  near(beatLight(map,clock(.99)),0)
+  near(beatLight(map,clock(1)),1)
+  near(beatLight(map,clock(2)),.6)
+  near(beatLight(map,clock(1.17)),.25)
+  near(beatLight(map,clock(1.085,{speed:.5})),.25)
+  near(beatLight(map,clock(1.7)),0)
+  near(beatLight(map,clock(1.1,{loop:true,a:1.1,b:2.4})),0)
+  near(beatLight(map,clock(2,{loop:true,a:1.1,b:2.4})),.6)
+  near(beatLight(mapHighway([],[],4,identity),clock(0)),0)
+})
+
+test('neck keeps the high string clear of the score feedback at the horizon',()=>{
+  for(const height of [260,510,900])for(const count of [4,6,8]){
+    const cam=neckCamera(980,height,count,{lo:0,hi:7})
+    assert.ok(cam.project(1).y(1)>=48)
+    assert.ok(cam.project(1).floor<cam.project(0).y(1))
+  }
 })

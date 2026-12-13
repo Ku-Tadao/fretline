@@ -56,12 +56,48 @@ export function finger(notes:Pluck[],tuning:number[],capo:number):Pluck[]{
     result[r.i].fret=position.fret
     choice=position.prev
   }
+  // The melodic pass supplies a preferred hand position. A strum needs
+  // separate strings for its voices, within a single reachable stretch.
+  for(const attack of targets(result)){
+    if(attack.plucks.length<2)continue
+    const voices=attack.plucks.slice().sort((a,b)=>a.pitch-b.pitch)
+    const preferred=voices.find(n=>n.fret>0)?.fret??1
+    type Placement={note:Pluck;string:number;fret:number}
+    const options=voices.map(voice=>choices(voice,tuning,capo))
+    let best=-Infinity,shape:Placement[]=[]
+    // Test each possible index-finger fret. Match rising pitches to rising
+    // strings, leaving impossible or low-confidence extra voices unassigned.
+    for(let hand=1;hand<=24-capo;hand++){
+      let table=new Map<number,{value:number;places:Placement[]}>()
+      table.set(tuning.length+1,{value:0,places:[]})
+      for(const [i,voice] of voices.entries()){
+        const next=new Map(table)
+        for(const option of options[i]){
+          const f=option.fret
+          if(f&&(f<hand||f>hand+4))continue
+          for(const [prev,entry] of table){
+            if(prev<=option.string)continue
+            const value=entry.value+10+(voice.confidence??1)-f*.04
+            if(value>(next.get(option.string)?.value??-Infinity))
+              next.set(option.string,{value,places:[...entry.places,{note:voice,string:option.string,fret:f}]})
+          }
+        }
+        table=next
+      }
+      for(const {value,places} of table.values()){
+        const adjusted=value-Math.abs(hand-preferred)*.06
+        if(adjusted>best){best=adjusted;shape=places}
+      }
+    }
+    for(const n of voices){n.string=0;n.fret=-1}
+    for(const p of shape){p.note.string=p.string;p.note.fret=p.fret}
+  }
   return result
 }
-export function makeDraft(info:DraftInfo):Draft {
+export function makeDraft(info:DraftInfo,instrument?:number[]):Draft {
   const low=Math.min(...info.notes.map(n=>n.pitch))
-  const tuning=info.kind==='bass'?(low<28?TUNINGS['5-string bass']:TUNINGS['4-string bass']):
-    low===38?TUNINGS['Drop D']:low<38?TUNINGS['7-string guitar']:TUNINGS['Standard guitar']
+  const tuning=instrument??(info.kind==='bass'?(low<28?TUNINGS['5-string bass']:TUNINGS['4-string bass']):
+    low===38?TUNINGS['Drop D']:low<38?TUNINGS['7-string guitar']:TUNINGS['Standard guitar'])
   const notes=finger(info.notes.map(n=>({...n,string:0,fret:-1})),tuning,0)
   return {...info,tuning:[...tuning],capo:0,fixedTempo:false,notes}
 }
@@ -98,6 +134,47 @@ export function barGrid(d:Draft,duration:number):Bar[]{
   times.forEach((t,i)=>newBar(t,times[i+1]??duration,i,meter))
   return bars
 }
+/** Suggest editable sections from changes in the played part. Compare the pitch
+ * distribution and attack density in neighbouring four-bar windows. Matching
+ * returns reuse a letter, without guessing verse/chorus from an isolated stem. */
+export function suggestSections(bars:Bar[],notes:Pluck[]){
+  const full=bars.filter(b=>b.no>=0)
+  if(full.length<8)return
+  const bins=full.map(()=>Array<number>(12).fill(0))
+  for(const n of notes){
+    const i=indexAt(full,n.start+.06,b=>b.start)
+    if(i>=0&&n.string>0)bins[i][n.pitch%12]+=1+Math.min(.5,n.dur)
+  }
+  function windowAt(start:number){
+    const sum=Array<number>(12).fill(0)
+    for(const bin of bins.slice(start,start+4))for(let j=0;j<12;j++)sum[j]+=bin[j]
+    return sum
+  }
+  function distance(a:number[],b:number[]){
+    const aa=Math.hypot(...a),bb=Math.hypot(...b)
+    if(!aa||!bb)return aa===bb?0:1
+    const similarity=a.reduce((s,n,i)=>s+n*b[i],0)/(aa*bb)
+    return 1-similarity*(.65+.35*Math.min(aa,bb)/Math.max(aa,bb))
+  }
+  const changes=[]
+  for(let i=4;i<=full.length-4;i++){
+    const d=distance(windowAt(i-4),windowAt(i))
+    if(d>.32)changes.push({i,d})
+  }
+  const starts=[0]
+  for(const {i} of changes.sort((a,b)=>b.d-a.d)){
+    if(starts.every(j=>Math.abs(i-j)>=Math.max(4,full.length/16)))starts.push(i)
+  }
+  if(starts.length<2)return
+  const themes:number[][]=[]
+  for(const i of starts.sort((a,b)=>a-b)){
+    const phrase=windowAt(i)
+    let k=themes.findIndex(t=>distance(t,phrase)<.17)
+    if(k<0)k=themes.push(phrase)-1
+    full[i].section=(!i&&!phrase.some(Boolean))?'Intro':'Part '+String.fromCharCode(65+k)
+  }
+}
+
 export function chordEvents(d:Draft):Target[]{
   if(d.kind!=='chords') return targets(d.notes.filter(n=>n.string>0))
   return d.chords.filter(c=>c.root>=0).map(c=>({time:c.time,chord:c.label,

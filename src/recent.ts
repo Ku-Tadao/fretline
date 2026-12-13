@@ -1,5 +1,6 @@
 // Remembers songs between sessions: settings in localStorage (see song-memory.ts), and in IndexedDB
-// the tab bytes (small) plus a file handle for the recording. Recordings and stems are never copied.
+// the tab bytes (small) plus a file handle for the recording. Generated tracks keep both audio files for offline play.
+import { practiceMix,type Recording } from './generate'
 import { pitchName } from './music'
 import { ago,find,forget,parse,remember,type Memory,type Saved,type SongState } from './song-memory'
 import type { Song,Studio } from './studio'
@@ -33,7 +34,7 @@ const db=()=>new Promise<IDBDatabase>((ok,fail)=>{
   q.onupgradeneeded=()=>q.result.createObjectStore('files')
   q.onsuccess=()=>ok(q.result);q.onerror=()=>fail(q.error)
 })
-type Files={tab?:File;audio?:FileSystemFileHandle}
+type Files={generated?:Recording;tab?:File;audio?:FileSystemFileHandle}
 async function files(mode:IDBTransactionMode,run:(s:IDBObjectStore)=>IDBRequest|void){
   const t=(await db()).transaction('files',mode),req=run(t.objectStore('files'))
   return new Promise<unknown>((ok,fail)=>{t.oncomplete=()=>ok(req?.result);t.onerror=()=>fail(t.error)})
@@ -55,7 +56,7 @@ export async function opened(app:Studio){
   const audio=s.audio&&handles.get(fileKey(s.audio))
   const keep=new Set(load().songs.map(x=>x.id))
   await files('readwrite',st=>{
-    st.put({tab:s.tab,audio} satisfies Files,s.id)
+    st.put({tab:s.tab,audio,generated:s.generated} satisfies Files,s.id)
     const keys=st.getAllKeys() // drop files of songs that fell off the list
     keys.onsuccess=()=>keys.result.forEach(k=>keep.has(String(k))||st.delete(k))
   }).catch(problem)
@@ -75,7 +76,8 @@ function save(app:Studio,now?:number){
   const m=load(),old=find(m,s.id)
   if(!old&&!now) return // forgotten while open
   const tuning=app.draft?.tuning||app.part?.tuning||[]
-  const entry:Saved={id:s.id,title:s.title,artist:s.artist,opened:now||old!.opened,tab:s.tab?.name,audio:s.audio?.name,
+  const instrument=s.generated?.kind||(tuning.length?(/bass/i.test(app.part?.name||'')||tuning.length<=5?'bass':'guitar'):'')
+  const entry:Saved={duration:app.audio.duration,instrument,thumb:s.generated?.thumb,id:s.id,title:s.title,artist:s.artist,opened:now||old!.opened,tab:s.tab?.name,audio:s.audio?.name,
     part:select('part').selectedOptions[0]?.text||'',tuning:tuning.map(n=>pitchName(n,false)).join(' '),state:state(app,old?.state)}
   const text=JSON.stringify(entry)
   if(text===written&&!now) return
@@ -108,11 +110,28 @@ export function noteDrop(data:DataTransfer|null){
   }))
 }
 
-async function reopen(app:Studio,id:string){
+export async function reopen(app:Studio,id:string){
   const saved=find(load(),id)
   if(!saved||app.busy) return
   ;(document.querySelector('dialog[open]') as HTMLDialogElement|null)?.close()
   const kept=await files('readonly',st=>st.get(id)).catch(()=>undefined) as Files|undefined
+  if(kept?.generated){
+    const generated=kept.generated,st=saved.state
+    const song=await app.task('Opening practice track…',async signal=>{
+      const data=await app.audio.decode(generated.audio)
+      const part=await app.audio.decode(generated.stem)
+      signal.throwIfAborted()
+      return {id,title:saved.title,artist:saved.artist,track:0,soloGuide:false,anchors:[],nudge:0,
+        audio:generated.audio,generated,draft:st.draft,useDraft:!!st.draft,data,mixer:practiceMix(data,part,generated.kind)}
+    })
+    if(!song)return
+    restoreMix(song)
+    app.install(song)
+    app.audio.update({speed:st.speed,shift:st.shift,a:st.a,b:st.b,loop:st.loop})
+    app.seek(st.loop?st.a:0)
+    save(app,Date.now())
+    return
+  }
   let audio:File|undefined
   try{
     const h=kept?.audio
@@ -154,6 +173,7 @@ export function setupRecent(app:Studio){
     store(ids.reduce(forget,load()))
     void files('readwrite',st=>{for(const id of ids) st.delete(id)}).catch(problem)
     redraw()
+    document.dispatchEvent(new Event('library-change'))
     tell(b.dataset.forget?'Song forgotten':'Recent songs cleared')
   })
   setInterval(()=>save(app),2000)

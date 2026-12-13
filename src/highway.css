@@ -5,14 +5,25 @@
 .toolbar .segmented,.toolbar .zoomer{flex-shrink:0}
 .toolbar #highway{color:var(--amber-hi)}
 .toolbar #highway[aria-pressed=true]{color:#ffe0a6;background:#ffb64821}
-.sheet:not(.highway) :is(#mirror,#layout,#lefty,#wide,#wayCue),
+.sheet:not(.highway) :is(#mirror,#layout,#lefty,#wide,#stageLights,#wayCue),
 .sheet:not(.neck-view) #lefty,
 .highway :is(#board,#staff,#boardToggle,#next){display:none}
 .highway :is(#score,#draft){visibility:hidden;pointer-events:none}
 #road{display:block;position:absolute;inset:0;width:100%;height:100%;z-index:3;touch-action:manipulation}
 .highway #wayCue{color:#ffe2ab;white-space:pre;text-overflow:ellipsis;overflow:hidden;font-variant-numeric:tabular-nums}
 .highway .readout #bar{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex-shrink:0;max-width:45%}
-.highway #hud{height:50px;padding:5px 16px}
+#stageLights{padding-inline:6px}
+#stageLights[aria-pressed=true]{color:var(--amber-hi);background:var(--amber-dim)}
+.highway #hud{height:50px;padding:5px 16px;background:linear-gradient(110deg,#1d202a,#090a0f 35%,#090a0f 65%,#1d202a);
+  border-bottom:2px solid var(--heat)}
+.highway #hud .streak::after{content:"";height:12px;width:80px;margin-left:6px;transform:skewX(-15deg);
+  background:linear-gradient(to right,var(--heat) var(--progress,0%),#ffffff24 0);
+  mask:repeating-linear-gradient(90deg,black 0 7px,transparent 7px 10px)}
+.highway #hudMult:not(:empty){border-left:2px solid;padding-left:9px}
+.highway #hudTrail i{width:7px;transform:skewX(-15deg);border-radius:1px}
+@media(prefers-reduced-motion:reduce){
+  .highway #hudStreak.bump,.highway #hudTrail i,.highway #feedback{animation:none}
+}
 .highway #hudStreak{font-size:30px}
 .highway #hudScore{font-size:19px}
 .highway #hud .tally{gap:0}
@@ -22,7 +33,15 @@
 .highway #hud:not([hidden])~#feedback{top:57px}
 .highway #feedback.wait{animation:none}
 .highway #results{max-height:96%;overflow:auto}
-.work.wide-road{grid-template-columns:minmax(0,1fr)}
+.work.wide-road{grid-template-columns:minmax(0,1fr);padding:0}
+.wide-road .sheet,.wide-road+footer{border:0;border-radius:0}
+.wide-road .toolbar,.wide-road .readout{padding-block:3px;min-height:36px}
+.wide-road+footer{margin:0;padding-block:6px}
+.wide-road+footer .transport{padding-top:5px}
+.wide-road+footer #wavearea{height:25px}
+@container(max-width:1050px){
+  .neck-view.highway .toolbar #tuning{display:none}
+}
 .wide-road #tools{display:none}
 @container(max-width:900px){
   .toolbar{gap:5px;padding-inline:8px}

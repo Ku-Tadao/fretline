@@ -1,0 +1,144 @@
+/* Desktop library and distraction-free practice stage. */
+#studio{--bg:#0d0f14;--surface:#14171e;--raised:#1c2029;--line:#ffffff16;--muted:#acb3c0;--faint:#979fad}
+header{grid-template-columns:auto auto minmax(0,1fr) auto;gap:14px;background:#101217}
+header .song{text-align:left;margin-left:12px}
+header .sub{justify-content:flex-start}
+header h1{font-size:16px}
+#libraryBtn,#tuner{font-size:13px;font-weight:600;color:#d9dce6}
+#libraryBtn{border-left:1px solid var(--line);border-radius:0;padding-left:17px}
+#libraryBtn svg,#tuner svg{color:var(--amber)}
+#library,.library-open :is(.work,footer,header .song,#tuner,#live,#practiceStats){display:none}
+.library-open header .actions{grid-column:4}
+.library-open #libraryBtn{color:var(--amber-hi)}
+.library-open #library{display:block;min-height:0;overflow:auto;scrollbar-width:thin}
+.importBanner{display:grid;align-content:center;min-height:clamp(290px,44vh,480px);
+  background:linear-gradient(0deg,#0d0f14 0%,transparent 38%),linear-gradient(90deg,#0d1016 4%,#0d1016bb 44%,#0d101622 86%),url(/sunburst.png) center 47%/cover}
+.importBanner>div,.shelf{width:min(86%,1050px);margin-inline:auto}
+.importBanner>div{animation:rise .28s ease-out}
+.importBanner h2{font-size:clamp(38px,3.8vw,60px);letter-spacing:-.04em;line-height:1.13}
+.importBanner p{font-size:16px;color:#cbd0da;margin:10px 0 25px}
+#generateForm{display:flex;padding:7px;gap:5px;border:1px solid #49505c;background:#171b23;
+  border-radius:14px;box-shadow:0 12px 30px #0004}
+#generateForm:focus-within{border-color:#ffbf67}
+#generateForm label{flex:1;display:flex;align-items:center;padding:0 10px;gap:10px;color:#aab4c3}
+#generateForm input{flex:1;background:none;border:0;outline:none;font-size:16px;box-shadow:none;padding:0}
+#generateForm input::placeholder{color:#929cab}
+#generateForm select{border:0;border-left:1px solid #ffffff25;border-radius:0;background-color:transparent;padding-inline:20px 34px;font-size:14px}
+#generateForm option{background:#171b23}
+#generate{padding:12px 22px;font-size:15px;gap:14px}
+.importExtras{display:flex;align-items:center;gap:15px;margin-top:12px}
+.importExtras button{padding-inline:0;color:#e8c591}
+.importExtras small{font-size:12px}
+.shelf{padding:12px 0 36px}
+.shelf h2{font-size:23px}
+#resume{color:var(--muted)}
+#songs{margin-top:16px}
+.songRow{display:grid;grid-template-columns:74px minmax(0,1fr) 12% 9% auto 32px;gap:20px;align-items:center;
+  padding:15px 10px;border-top:1px solid var(--line);transition:background .16s}
+.songRow:hover{background:#ffffff04}
+.songRow b,.songRow small{display:block;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+.songRow b{font-size:16px}
+.songRow small{margin-top:3px}
+.songRow .instrument{justify-self:start;padding:3px 10px;background:#202632;color:#c8d6e8;border-radius:6px;font-size:12px;font-weight:600}
+.songRow button[data-song]{border:1px solid #ffffff24;background:#ffffff09;min-width:82px}
+.songRow button[data-song]:hover{color:var(--amber);transform:translateY(-2px)}
+.songRow button[data-forget]{padding:4px;color:var(--faint)}
+.art{border-radius:7px;width:74px;height:58px;overflow:hidden;background:linear-gradient(125deg,#2b415a,#b9aea6)}
+.art img{object-fit:cover;width:100%;height:100%}
+.art.copper{background:linear-gradient(158deg,transparent 58%,#112a34 59%),linear-gradient(209deg,transparent 55%,#24616b 56%),
+  radial-gradient(circle at 54% 37%,#ffe4a0 13%,transparent 14%),linear-gradient(#438497,#ffb26d 60%,#528190 61%)}
+.art.ember{background:linear-gradient(29deg,#301c30 34%,transparent 35%),linear-gradient(150deg,transparent 47%,#883741 48%),
+  radial-gradient(circle at 43% 46%,#ffc473 24%,transparent 25%),linear-gradient(#6f294d,#eb7049)}
+.art.record:empty{background:repeating-radial-gradient(circle at 60% 90%,#192633 0 4px,#648bac 5px 6px)}
+#pipeline{margin:0 0 10px;padding:0;text-align:left;counter-reset:stage;list-style:none}
+#pipeline li{counter-increment:stage;display:flex;gap:12px;align-items:center;color:var(--faint);padding:7px;font-size:15px}
+#pipeline li::before{content:counter(stage);width:25px;height:25px;border:1px solid var(--line-strong);text-align:center;border-radius:50%}
+#pipeline .current{color:var(--amber-hi);font-weight:600}
+#pipeline .current::before{background:var(--amber);color:#110f0d}
+#pipeline .done::before{content:'✓';color:var(--mint)}
+#busy:has(#pipeline:not([hidden])) .wait{width:410px;background:var(--surface)}
+
+.sheet:not(.highway) #heroMode,#studio:not(.practice-mode) :is(#studioTools,#tempo,#quickMix,#practiceStats,#draga,#dragb),
+.practice-mode :is(#wide,#stageLights,#layout,#hud){display:none}
+.practice-mode .work{padding:0;gap:0}
+.practice-mode:not(.show-tools) .work{grid-template-columns:minmax(0,1fr)}
+.practice-mode:not(.show-tools) #tools{display:none}
+.practice-mode .sheet{border-radius:0;border:0;grid-template-rows:auto minmax(0,1fr)}
+.practice-mode .toolbar{padding-block:4px;background:#11141b}
+.practice-mode .sheet.highway #lefty{display:inline-flex}
+.practice-mode .readout{position:absolute;top:50px;left:8px;right:8px;z-index:3;pointer-events:none;
+  background:transparent;border:0;min-height:0;padding:2px 8px;gap:12px}
+.practice-mode #sections{pointer-events:auto}
+.practice-mode #wayCue{position:absolute;clip-path:inset(100%);width:1px;height:1px}
+.practice-mode #bar{font:600 14px var(--panel-font)}
+#practiceStats[aria-pressed=false] span{display:none}
+#practiceStats[aria-pressed=false]::before{content:'Score'}
+.practice-mode #practiceStats{padding:5px 8px;background:transparent;font:600 14px var(--panel-font);color:var(--mint);font-variant-numeric:tabular-nums}
+#studio.practice-mode #surface #road{top:0;height:100%}
+#studio.practice-mode #surface #feedback{top:10px}
+.practice-mode .toolbar #highway[aria-pressed=true]{color:var(--amber-hi)}
+#studioTools{border-color:var(--line-strong)}
+#studio:not(.tuning-now) .tunerHelp{display:none}
+.tuning-now #panel{display:flex;flex-direction:column}
+.tuning-now #panel .tunerbox{order:-1;background:#202631;padding:14px;border-radius:12px}
+.tuning-now .tunerbox .tuner{font:700 33px var(--panel-font)}
+.tuning-now .tunerbox .row{flex-wrap:wrap}
+.practice-mode footer{margin:0;padding:6px 18px 7px;border-radius:0;border:0;border-top:1px solid var(--line);background:#12151c;position:relative}
+.waveClip{position:absolute;inset:0;overflow:hidden;border-radius:inherit}
+.practice-mode #wavearea{height:32px;background:#1a1f28;border-radius:4px;overflow:visible}
+.practice-mode #overview{margin-top:2px}
+.practice-mode #ovSections{height:12px}
+.practice-mode #ovSections:empty{display:none}
+.practice-mode #ovTrack{height:7px}
+.practice-mode #ovSections span{color:#b4bdce}
+.practice-mode .transport{padding-top:6px;gap:12px}
+.practice-mode #play{width:40px;height:40px}
+.practice-mode .volume{padding-left:6px}
+.practice-mode.show-tools #tuning{display:none}
+.practice-mode #surface #feedback:not(.wait){font-size:15px;animation:none}
+#studio.practice-mode .highway #hud{display:none}
+@media(max-width:1390px){.practice-mode #clickVolume{display:none}}
+.practice-mode .control{background:transparent;border-color:transparent;padding:0 6px;gap:5px}
+.practice-mode .control+.control{border-left-color:var(--line-strong);border-radius:0}
+.practice-mode #tempo{width:clamp(75px,9vw,145px)}
+.practice-mode #rate{font:600 16px var(--panel-font);min-width:50px}
+.practice-mode .volume{width:auto}
+.practice-mode #volume{width:clamp(70px,7vw,125px)}
+#draga,#dragb{position:absolute;z-index:5;top:0;bottom:0;padding:0;min-height:0;cursor:ew-resize;touch-action:none;
+  color:#181110;font:700 12px var(--panel-font);width:16px;background:var(--amber);border:0}
+#draga{border-radius:4px 0 0 4px;translate:-100%}
+#dragb{border-radius:0 4px 4px 0}
+.practice-mode .timeline{gap:20px}
+.practice-mode #overview{margin-inline:64px}
+#repeat[aria-pressed=false]~#trainer{color:var(--muted)}
+#quickMix{border-color:var(--line-strong)}
+#mixPop{position:absolute;bottom:62px;right:16px;z-index:9;width:304px;padding:18px;background:#1c222c;border:1px solid #3c4656;border-radius:12px;
+  box-shadow:0 18px 60px #0009;display:grid;gap:16px}
+#mixPop h2{font-size:18px}
+#mixPop label{font-size:14px}
+#mixPop output{float:right;color:var(--amber-hi);font-family:var(--panel-font)}
+#mixPop input{display:block;width:100%;margin:8px 0 0}
+@media(max-width:1250px){
+  .practice-mode .modules{gap:4px}
+  .practice-mode #clickVolume,.practice-mode #volume,.practice-mode #tuning{display:none}
+  .practice-mode .transport{gap:6px}
+  .practice-mode .control button{padding-inline:5px}
+  #live span{display:none}
+}
+@media(max-width:1050px){
+  header{gap:7px}
+  header .actions{gap:3px}
+  .practice-mode .control{padding-inline:2px}
+  .practice-mode .control:has(#shift),.practice-mode #help{display:none}
+  .practice-mode #open{font-size:0;gap:0}
+  .practice-mode .readout .dots{display:none}
+  .practice-mode #studioTools svg{display:none}
+  .practice-mode .toolbar #lefty{font-size:11px}
+}
+@container(max-width:830px){
+  .practice-mode .toolbar{flex-wrap:wrap;gap:3px;padding-inline:6px}
+  .practice-mode .toolbar .pick{flex:1 1 88px}
+  .practice-mode .toolbar .spacer,.practice-mode .toolbar .segmented svg{display:none}
+  .practice-mode .toolbar button{font-size:12px;padding-inline:5px}
+  .practice-mode .readout{display:none}
+}

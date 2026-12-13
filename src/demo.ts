@@ -40,7 +40,12 @@ export function demoChart(study=false):Chart {
 \tuning G2 D2 A1 E1
 .
 :4 ${[...low,...low.slice(0,3),study?'5.3 5.3 0.4 0.4':low[3]].join(' | :4 ')}`
-  return readScore(alphaTab.importer.ScoreLoader.loadAlphaTex(tab))
+  const chart=readScore(alphaTab.importer.ScoreLoader.loadAlphaTex(tab))
+  chart.bars[0].section='Intro'
+  chart.bars[2].section='Verse'
+  chart.bars[4].section='Chorus'
+  chart.bars[7].section='Outro'
+  return chart
 }
 
 // An original exercise. Generate three stems without a media download or a model.

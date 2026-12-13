@@ -2,7 +2,7 @@ import type { Camera } from './highway-model'
 
 export type Pen=CanvasRenderingContext2D
 type Ink=string|CanvasGradient
-export const stringColor=(n:number)=>['#99ddff','#b3a5ff','#f099c3','#ffad72','#f5d365','#6be5c3','#63b0ff','#ed908d'][(n-1)%8]
+export const stringColor=(n:number)=>['#cc85ff','#ff9537','#41bcff','#ffdf32','#ff535e','#36f28b','#30edee','#ff79bc'][(n-1)%8]
 export const figures=(px:number)=>'bold '+Math.round(px)+'px Bahnschrift, "Segoe UI", sans-serif'
 
 export function path(c:Pen,fill:Ink,...xy:number[]){
@@ -26,107 +26,118 @@ export function disc(c:Pen,color:Ink,x:number,y:number,r:number){
   c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fillStyle=color;c.fill()
 }
 
-/** Original Copper Coast panorama. All scenery is deterministic, drawn only
- * on resize or tuning changes. No time-based scenery motion or screen shake. */
-export function coast(c:Pen,g:Pick<Camera,'width'|'height'|'centre'|'far'>){
-  const {width:w,height:h,centre:cx,far:f}=g
-  const water=f*1.04
-  let seed=135
-  const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
-  c.fillStyle=gradient(c,0,water,'#101427','#2b2949','#75425c','#dd8563')
-  c.fillRect(0,0,w,water+1)
-  const aura=c.createRadialGradient(cx,f*.95,0,cx,f*.95,w*.45)
-  aura.addColorStop(0,'#ffd899b0');aura.addColorStop(.33,'#f878593e');aura.addColorStop(1,'#ff838800')
-  c.fillStyle=aura;c.fillRect(0,0,w,water)
-  for(let i=0;i<Math.round(w*.1);i++){
-    const x=rand()*w,y=rand()*water*.68
-    disc(c,i%5?'#e1ddff75':'#ffedd4aa',x,y,i%5 ? .6 : 1)
-  }
-  const r=f*.46
-  disc(c,gradient(c,f*.26,r*2,'#fff4c9','#ffb467','#ff7964'),cx,f*.76,r)
-  for(let i=0;i<6;i++)line(c,'#f48666aa',1+i*.36,cx-r,f*(.77+i*.06),cx+r,f*(.77+i*.06))
-  for(let i=0;i<17;i++){
-    const x=rand()*w,y=f*(.49+rand()*.45)
-    const length=rand()*w*.125
-    path(c,'#f6bb9738',x,y,x+length,y-1.6,x+length*.6,y+1)
-  }
-  c.fillStyle=gradient(c,water,h*.56,'#473851','#192338','#0d1321','#090d15')
-  c.fillRect(0,water,w,h-water)
-  for(let i=0;i<400;i++){
-    const x=rand()*w,y=water+h*.44*rand()**1.7
-    line(c,i%7?'#8b91c41e':'#ffb88821',rand()+.35,x,y,x+rand()*w*.065,y)
-  }
-  // Two headlands, with a tiny navigation light to port.
-  for(const s of [-1,1]){
-    c.save();if(s===1){c.translate(w,0);c.scale(-1,1)}
-    const coast=(color:string,points:number[])=>path(c,color,...points.map((a,i)=>i%2?a*f:a*w))
-    coast('#363450',[0,.6,.066,.67,.104,.83,.139,.78,.197,.96,.238,.86,.27,.87,.31,.99,.43,1.04,0,1.04])
-    coast('#24273d',[0,.74,.03,.69,.077,.79,.142,.91,.168,.9,.214,1.04,.254,1.09,.31,1.17,0,1.17])
-    coast('#161e31',[0,.92,.035,.9,.106,1.13,.14,1.1,.174,1.19,.233,1.33,.22,1.35,0,1.35])
-    for(let i=0;i<23;i++){
-      const x=rand()*.2*w,y=f*(1.09+x/w*.68-rand()*.13)
-      disc(c,i%3?'#ffc79199':'#ffe6b8',x,y,rand()*.85+.3)
-    }
-    coast('#0c1423',[0,1.2,.058,1.33,.118,1.59,.156,1.82,.213,2.01,.22,2.05,0,2.05])
-    c.restore()
-  }
-  const lx=.139*w,wy=f*.85
-  path(c,'#f2b07619',lx,wy,lx+.16*w,wy-.12*f,lx+.16*w,wy+.09*f)
-  path(c,'#151c2d',lx-4,wy+f*.33,lx-2,wy,lx+2,wy,lx+4,wy+f*.33)
-  path(c,'#12182b',lx-5,wy-2,lx,wy-6,lx+5,wy-2)
-  disc(c,'#ffbd6650',lx,wy,5);disc(c,'#ffecd3',lx,wy,2)
-  for(const s of [-1,1]){
-    c.save();if(s===1){c.translate(w,0);c.scale(-1,1)}
-    path(c,'#080d17',0,h*.53,.027*w,h*.5,.087*w,h*.66,.106*w,h*.67,.15*w,h*.82,.23*w,h,0,h)
-    path(c,'#101929',0,h*.53,.027*w,h*.5,.087*w,h*.66,.06*w,h*.64,.048*w,h*.59)
-    c.restore()
-  }
+export function glow(c:Pen,x:number,y:number,rx:number,ry:number,color:string){
+  c.save()
+  c.translate(x,y);c.scale(rx,ry)
+  const g=c.createRadialGradient(0,0,0,0,0,1)
+  g.addColorStop(0,color);g.addColorStop(1,color.slice(0,7)+'00')
+  c.fillStyle=g;c.fillRect(-1,-1,2,2)
+  c.restore()
 }
 
-/** Rasterize the static 3D neck once at the output resolution. */
-export function scenery(c:Pen,g:Camera) {
-  const {height:h,width:w,project,bridge:by,count}=g
-  const far=project(1),near=project(0)
-  coast(c,g)
-  const fy=far.y
-  path(c,'#050912',far.left-5,fy,far.right+5,fy,near.right+16,by+9,near.right+9,by+18,near.left-9,by+18,near.left-16,by+9)
-  path(c,gradient(c,fy,by-fy,'#352f43','#1b2334','#131a27','#0d1321'),far.left,fy,far.right,fy,near.right,by,near.left,by)
-  for(let s=1;s<=count;s++){
-    const color=stringColor(s)
-    const x0=near.x(s),x1=far.x(s)
-    path(c,gradient(c,fy,by-fy,color+'08',color+'09',color+'23'),x1-far.lane*.47,fy,x1+far.lane*.47,fy,x0+near.lane*.47,by,x0-near.lane*.47,by)
-    if(s!==count)line(c,'#f5f8ff21',1,near.x(s+.5),by,far.x(s+.5),fy)
-    const thick=.8+s/count*1.5
-    line(c,'#04081599',thick+2,x0+1,by,x1,fy)
-    line(c,color+'94',thick,x0,by,x1,fy)
-    line(c,'#fff8e147',.6,x0-.4,by,x1-.4,fy)
+export function oval(c:Pen,ink:Ink,x:number,y:number,rx:number,ry:number){
+  c.beginPath();c.ellipse(x,y,rx,ry,0,0,2*Math.PI);c.fillStyle=ink;c.fill()
+}
+
+/** Cache the venue once per resize. Keep the two speaker stacks in frame. */
+export function arena(c:Pen,g:Camera,image:HTMLImageElement,lights:boolean){
+  const {width:w,height:h}=g
+  c.fillStyle=gradient(c,0,h,'#101d35','#0d0e17','#030406');c.fillRect(0,0,w,h)
+  if(image.naturalWidth){
+    c.globalAlpha=lights?1:.14
+    c.drawImage(image,0,0,w,h)
+    c.globalAlpha=1
   }
-  for(const side of [-1,1]) {
+  c.fillStyle=gradient(c,0,h,'#05061122','#05061114','#06071155','#030406f5')
+  c.fillRect(0,0,w,h)
+}
+
+/** The light pools are behind the instrument. Phase comes from the nearest
+ * preceding beat on the mapped recording, so pausing freezes the entire rig. */
+export function lightRig(c:Pen,g:Camera,beat:number,heat:number){
+  const {width:w,height:h}=g
+  for(const s of [-1,1]){
+    const x=w*(.5+s*.324)
+    c.globalAlpha=.23+beat*.55
+    glow(c,x,h*.047,w*.16,h*.24,'#348affad')
+    c.globalAlpha=.16+heat*.10+beat*.33
+    glow(c,w*(.5+s*.44),h*.55,w*.18,h*.32,'#ff6300a6')
+    if(heat>1)glow(c,w*(.5+s*.24),h*.067,w*.14,h*.17,'#ff913799')
+  }
+  c.globalAlpha=1
+}
+
+/** A machined rail in perspective. A and B are the near and far ends. */
+export function rail(c:Pen,x:number,y:number,u:number,v:number,side:number,k:number){
+  const band=(l:number,r:number,ink:Ink)=>path(c,ink,
+    x+l*side,y,x+r*side,y,u+r*k*side,v,u+l*k*side,v)
+  band(0,23,'#03060a')
+  band(2,20,gradient(c,v,y-v,'#667597','#232b40','#909bb3','#242936','#a6b0bd','#394254'))
+  band(3,5,'#c9dded')
+  band(6,16,'#060915')
+  band(8,14,'#de4216')
+  band(9,12,'#ffc156')
+  band(10,11,'#ffffcd')
+  band(19,20,'#9aa2b9')
+}
+
+/** Static deck, bridge and recessed sockets. Project the lane boundaries
+ * through the same camera as the note heads and the moving beat bars. */
+export function scenery(c:Pen,g:Camera){
+  const {width:w,height:h,project,bridge:by,count,far:fy}=g
+  const far=project(1),near=project(0)
+  const deck=(ink:Ink)=>path(c,ink,far.left,fy,far.right,fy,near.right,by,near.left,by)
+  glow(c,w/2,fy,g.spread*.42,fy*.75,'#639aff63')
+  deck(gradient(c,fy,by-fy,'#354362','#101621','#0d101b','#060911'))
+  for(let s=1;s<=count;s++){
+    const ink=stringColor(s)
+    const p=near.x(s),q=far.x(s)
+    const strip=(a:number,b:number,color:Ink)=>path(c,color,
+      q+a*far.lane,fy,q+b*far.lane,fy,p+b*near.lane,by,p+a*near.lane,by)
+    strip(-.5,.5,gradient(c,fy,by-fy,ink+'0a',ink+'08',ink+'12',ink+'28'))
+    strip(-.5,-.47,'#ffffff0d');strip(.47,.5,'#03040780')
+    strip(-.025,.025,ink+'1a')
+    strip(-.009,.009,ink+'72')
+    line(c,'#f3f5ff50',.7,p,by,q,fy)
+    if(s!==count)line(c,'#c4deff5e',1,near.x(s+.5),by,far.x(s+.5),fy)
+  }
+  for(const side of [-1,1]){
     const x=side<0?near.left:near.right,u=side<0?far.left:far.right
-    path(c,gradient(c,fy,by-fy,'#84708e','#555475','#26344c','#1d263d'),u,fy,u+side*5,fy,x+side*16,by,x,by)
-    line(c,'#f6dfbdad',1.4,u,fy,x,by)
-    line(c,'#080d19',2,u+side*3,fy,x+side*9,by)
-    for(let i=0;i<15;i++) {
-      const row=project(i/15)
-      const dx=(side<0?row.left:row.right)+side*11*row.scale
-      line(c,i%4?'#aabde651':'#ffe2a8',Math.max(1,2*row.scale),dx,row.y,dx+side*4*row.scale,row.y)
+    rail(c,x,by,u,fy,side,far.scale)
+    for(let i=0;i<38;i++){
+      const row=project(i/38),k=row.scale
+      const dx=(side<0?row.left:row.right)+side*11*k
+      line(c,'#121521',2.4*k,dx-side*5*k,row.y,dx+side*5*k,row.y)
     }
   }
-  // Amber is always the strike line, never a successful judgement.
-  c.fillStyle=gradient(c,by-17,34,'#ffbc4300','#ffbc4355','#ffbc4300')
-  c.fillRect(near.left-13,by-17,g.spread+26,34)
-  line(c,'#ffad4c',5,near.left-13,by,near.right+13,by)
-  line(c,'#fff4ca',1.5,near.left-13,by,near.right+13,by)
+  c.fillStyle=gradient(c,fy,55,'#99c6ff4a','#83acff00')
+  c.fillRect(far.left,fy,far.right-far.left,1)
+  glow(c,w/2,fy,g.spread*.32,26,'#87bcff50')
+  // Continue the neck below the targets so that the bridge has real depth.
+  const l=near.left-24,r=near.right+24
+  path(c,gradient(c,by,h-by,'#586370','#161b28','#090b13','#04060b'),
+    l,by,r,by,r+18,h-20,r+3,h-6,l-3,h-6,l-18,h-20)
+  line(c,'#090a10',14,l,by,r,by)
+  c.fillStyle=gradient(c,by-17,34,'#ff8b0800','#ff8b08a8','#ff8b0800')
+  c.fillRect(l,by-17,r-l,34)
+  line(c,'#ff9d1c',5,l,by,r,by)
+  line(c,'#fffada',1.8,l,by,r,by)
   for(const side of [-1,1]){
-    const x=(side<0?near.left:near.right)+side*17
-    path(c,'#ffbf63',x,by,x+side*10,by-7,x+side*10,by+7)
+    const x=(side<0?l:r)+side*3
+    path(c,'#ffd174',x,by,x+side*10,by-8,x+side*10,by+8)
   }
-  for(let s=1;s<=count;s++) {
-    const x=near.x(s),half=Math.min(near.lane*.38,39)
-    path(c,'#0c1323',x-half,by-1,x-half+5,by-10,x+half-5,by-10,x+half,by-1,x+half-5,by+10,x-half+5,by+10)
-    line(c,stringColor(s),3,x-half+5,by+6,x+half-5,by+6)
-    line(c,'#ffffffaa',1,x-half+6,by-5,x+half-6,by-5)
+  for(let s=1;s<=count;s++){
+    const x=near.x(s),ink=stringColor(s)
+    const a=Math.min(near.lane*.43,h*.091,56),b=Math.min(a*.54,(h-by)*.31)
+    glow(c,x,by,a*1.6,b*1.9,ink+'77')
+    oval(c,'#030509',x,by+5,a+2,b+2)
+    oval(c,gradient(c,by-b,b*2,'#c6d9e7','#242c3a','#090b14','#9aa3b0'),x,by,a+1,b+1)
+    oval(c,'#040712',x,by,a-1,b-1)
+    oval(c,ink,x,by,a*.87,b*.81)
+    oval(c,gradient(c,by-b,2*b,'#05060c','#101420','#263145'),x,by,a*.80,b*.66)
+    oval(c,ink+'33',x,by,a*.8,b*.66)
+    line(c,ink,2.4,x-a*.42,by,x+a*.42,by)
+    line(c,'#ffffffaa',.8,x-a*.3,by,x+a*.3,by)
+    line(c,ink,2,x-a*.61,h-10,x+a*.61,h-10)
   }
-  const fog=gradient(c,fy-1,Math.min(h*.11,60),'#dfa58571','#cf8c811c','#ac748900')
-  c.fillStyle=fog;c.fillRect(0,fy-1,w,Math.min(h*.11,60))
 }

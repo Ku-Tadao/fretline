@@ -17,6 +17,9 @@ def progress(message, fraction):
 def main():
     task = sys.argv[1]
     config = json.load(sys.stdin)
+    if task == 'download':
+        from youtube import download
+        return download(config, progress)
     if task in ('devices', 'listen'):
         from capture import devices, listen
         return devices(config) if task == 'devices' else listen(config, emit)

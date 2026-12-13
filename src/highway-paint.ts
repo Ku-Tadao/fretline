@@ -1,6 +1,8 @@
-import { clamp, pitchName, type Pluck } from './music'
+import { clamp, pitchName, type Pluck, type Target } from './music'
+import { deriveShape } from './chords'
 import { type Camera, type visible } from './highway-model'
-import { disc, figures, gradient, line, path, stringColor, type Pen } from './highway-scene'
+import { disc, figures, glow, line, path, stringColor, type Pen } from './highway-scene'
+import { buttonFace, judgement, ribbon } from './highway-effects'
 import type { PracticeMark } from './live'
 
 export type NoteBox={x:number;y:number;rx:number;ry:number;at:number}
@@ -15,7 +17,14 @@ function beats(c:Pen,g:Camera,frame:Frame,span:number) {
     const major=beat.bar!==undefined||beat.loop
     if(!major&&Math.abs(y-last)<5) continue
     const ink=beat.loop?'#97cfff':major?'#e7e5ff78':'#c3d8ff2b'
-    line(c,ink,major?1.8:1,left,y,right,y)
+    const d=row.scale
+    line(c,'#0009',4*d,left,y+2*d,right,y+2*d)
+    line(c,ink,major?3*d+1:2*d,left,y,right,y)
+    for(const side of [-1,1]){
+      const x=(side<0?left:right)+side*11*d
+      glow(c,x,y,23*d,14*d,beat.loop?'#56ceff':'#ffb62e')
+      line(c,major?'#fffbd9':'#ffe6b5',4*d,x-5*d,y,x+5*d,y)
+    }
     last=y
     if(!major||Math.abs(y-lastLabel)<19||g.bridge-y<16)continue
     lastLabel=y
@@ -23,7 +32,7 @@ function beats(c:Pen,g:Camera,frame:Frame,span:number) {
     c.font=figures(size)
     c.textAlign='right'
     const label=beat.loop?'B / A':beat.bar?String(beat.bar):'IN'
-    const x=left-18
+    const x=left-24*row.scale-6
     const len=c.measureText(label).width+14
     path(c,'#0a111ee8',x-len,y-9,x,y-9,x+5,y,x,y+9,x-len,y+9)
     c.fillStyle=beat.loop?'#98d4ff':'#e6ecff'
@@ -62,31 +71,6 @@ export function mark(c:Pen,x:number,y:number,hw:number,hh:number,p:Pluck){
   }
 }
 
-function fret(c:Pen,x:number,y:number,hw:number,hh:number,label:string,ink:string,on:boolean,p:Pluck){
-  const cut=Math.min(hh*.55,hw*.35)
-  const face=(offset:number)=>[x-hw+cut,y-hh+offset,x+hw-cut,y-hh+offset,
-    x+hw,y+offset,x+hw-cut,y+hh+offset,x-hw+cut,y+hh+offset,x-hw,y+offset]
-  path(c,'#020613db',...face(hh*.36))
-  path(c,ink+'96',...face(hh*.2))
-  path(c,gradient(c,y-hh,hh*2,'#fff8ee',ink,ink),...face(0))
-  c.strokeStyle=on?'#fff5cd':'#090d1c'
-  c.lineWidth=on?2.3:1.35;c.stroke()
-  if(on){
-    c.strokeStyle='#ffbc59ab';c.lineWidth=1.6
-    c.beginPath();c.roundRect(x-hw-5,y-hh-5,hw*2+10,hh*2+12,hh*.55);c.stroke()
-  }
-  if(label==='0'){
-    const a=hw*.68
-    c.fillStyle='#101825'
-    c.beginPath();c.roundRect(x-a,y-hh*.76,a*2,hh*1.52,hh*.76);c.fill()
-  }
-  c.font=figures(clamp(hh*1.34,11,27))
-  c.textAlign='center';c.textBaseline='middle'
-  c.fillStyle=label==='0'?'#fffbef':'#0a1120'
-  c.fillText(label,x,y+.8,hw*1.45)
-  mark(c,x,y,hw,hh,p)
-}
-
 function notes(c:Pen,g:Camera,frame:Frame,span:number,boxes:NoteBox[]){
   const rows=frame.attacks.map(a=>({...a,row:g.project(Math.max(0,a.dt)/span)}))
   const last=new Map<number,number>()
@@ -97,32 +81,26 @@ function notes(c:Pen,g:Camera,frame:Frame,span:number,boxes:NoteBox[]){
   }
   const caps:(()=>void)[]=[]
   c.save()
-  c.beginPath();c.rect(0,g.far-14,g.width,g.bridge-g.far+52);c.clip()
+  c.beginPath();c.rect(0,g.far-43,g.width,g.bridge-g.far+83);c.clip()
   for(const {row,notes,at,dt} of rows){
     const now=dt<=.012
     const {y,scale,x}=row
-    // Tiny, separate ribbons for every string. Their taper is projected from
-    // the same camera as the heads, so held notes cannot jump lanes.
     const distinct=notes.map(n=>x(n.p.string))
     if(distinct.length>1&&dt>=-.095) {
       const left=Math.min(...distinct),right=Math.max(...distinct)
-      line(c,'#09101a',5*scale,left,y,right,y)
-      line(c,'#ffecce',2.5*scale,left,y,right,y)
+      line(c,'#050913',10*scale,left,y,right,y)
+      line(c,'#ffaf3b',5*scale,left,y,right,y)
+      line(c,'#fffada',2*scale,left,y,right,y)
     }
     for(const {p,end} of notes) {
       const s=p.string,ink=stringColor(s)
       const u=x(s),tail=g.project(Math.max(0,end)/span),t=tail.x(s)
-      const radius=Math.min(9,g.spread/g.count*.10)
+      const radius=Math.min(10,g.spread/g.count*.091)
       const r=radius*scale,q=radius*tail.scale
-      if(y-tail.y>5) {
-        path(c,ink+'85',u-r,y,u+r,y,t+q,tail.y,t-q,tail.y)
-        path(c,ink+'60',u-r*.46,y,u+r*.46,y,t+q*.46,tail.y,t-q*.46,tail.y)
-        line(c,'#ffffffe0',Math.max(.7,1.3*scale),u-r*.72,y,t-q*.72,tail.y)
-        line(c,ink,Math.max(1,2.3*scale),t-q-1,tail.y,t+q+1,tail.y)
-      }
+      if(y-tail.y>5)ribbon(c,u,y,r,t,tail.y,q,ink,now,!!p.vibrato)
       const held=dt<-.095
-      const hw=Math.min(row.lane*.40,clamp(g.height*.066,26,40)*Math.pow(scale,.78))*(held ? .76:1)
-      const hh=Math.min(hw*.74,Math.max(9,clamp(g.height*.033,13,20)*Math.pow(scale,.65)))*(held ? .81:1)
+      const hw=Math.min(row.lane*.39,clamp(g.height*.08,30,49)*Math.pow(scale,.78))*(held ? .76:1)
+      const hh=Math.min(hw*.74,Math.max(10,clamp(g.height*.042,16,24)*Math.pow(scale,.65)))*(held ? .81:1)
       // When two distant attacks share pixels, keep the nearer number legible
       // and the farther attack visible as a thin coloured pick until it clears.
       if(held&&y-(coming.get(s)??-Infinity)<hh*2.7+4)continue
@@ -133,7 +111,8 @@ function notes(c:Pen,g:Camera,frame:Frame,span:number,boxes:NoteBox[]){
       }
       last.set(s,y)
       caps.push(()=>{
-        fret(c,u,y,hw,hh,String(p.fret),ink,now,p)
+        buttonFace(c,u,y,hw,hh,ink,p.fret,now)
+        mark(c,u,y,hw,hh,p)
         boxes.push({x:u,y,rx:hw+3,ry:hh+4,at})
       })
     }
@@ -151,34 +130,15 @@ function labels(c:Pen,g:Camera,tuning:number[],transpose:number,grades:Map<numbe
     const x=b.x(s),color=stringColor(s)
     const mark=grades.get(s)
     const pitch=pitchName(tuning[tuning.length-s]+transpose)
-    const narrow=b.lane<70
+    const narrow=b.lane<85
     const dx=narrow?0:14
     c.font=figures(size)
     c.fillStyle='#eef1fa';c.fillText(pitch,x+dx,narrow?y+7:y,Math.min(50,b.lane*.86))
     c.fillStyle=color;c.font=figures(narrow?11:size-1);c.fillText(String(s),x-(narrow?0:19),narrow?y-8:y)
     if(!narrow)line(c,'#d7dcff43',1,x-5,y-size*.48,x-5,y+size*.38)
     if(!mark)continue
-    const age=clamp((now-mark.stamp)/650,0,1)
-    const ok=mark.grade!=='miss'
-    const ink=ok?mark.grade==='perfect'?'#64f8b4':'#c9ef74':'#ff816b'
     const cx=x+(narrow?14:Math.min(b.lane*.4,48)),cy=narrow?y-9:y-1
-    c.save()
-    c.globalAlpha=reduced?1:Math.min(1,(1-age)*3)
-    if(!reduced&&age<.5){
-      const offset=11+age*40
-      for(const side of [-1,1]){
-        const u=x+side*Math.min(b.lane*.42,47)
-        line(c,ink,2.4,u,b.y+3,u+side*offset*.15,b.y-offset*.45)
-        line(c,ink,1.5,u,b.y+6,u+side*offset*.33,b.y+offset*.5)
-      }
-    }
-    disc(c,ink,cx,cy,narrow?6:9)
-    if(ok){
-      line(c,'#091821',2,cx-4,cy,cx-1,cy+3);line(c,'#091821',2,cx-1,cy+3,cx+4,cy-3)
-    }else{
-      line(c,'#241315',2,cx-3,cy-3,cx+3,cy+3);line(c,'#241315',2,cx-3,cy+3,cx+3,cy-3)
-    }
-    c.restore()
+    judgement(c,mark,now,reduced,cx,cy,narrow?6:9,x,b.y,Math.min(49,b.lane*.4))
   }
 }
 
@@ -189,4 +149,45 @@ export function paintHighway(c:Pen,g:Camera,frame:Frame,span:number,tuning:numbe
   notes(c,g,frame,span,boxes)
   labels(c,g,tuning,transpose,grades,now,reduced)
   return boxes
+}
+
+
+/** A small fingering chart in the wing. Use only notes in this attack:
+ * a score's full chord definition can include strings left out of the strum. */
+export function chordCue(c:Pen,g:Camera,target:Target,active:boolean,reverse:boolean){
+  if(g.width<650||g.height<355||g.count>8)return
+  const name=target.chord||target.plucks.find(p=>p.chord)?.chord?.name
+  const shape=deriveShape(target.plucks,g.count,name)
+  if(!shape)return
+  const fretted=shape.frets.filter(f=>f>0)
+  const base=Math.max(...fretted,0)<=4?1:Math.min(...fretted)
+  const rows=Math.max(4,Math.max(...fretted,0)-base+1)
+  if(rows>6)return
+  const gap=14,w=gap*(g.count-1)+42,h=112
+  c.save()
+  c.translate(14,14)
+  path(c,'#060912ed',0,0,w,0,w,h-10,w-10,h,0,h)
+  line(c,active?'#ffbf57':'#9bc7ff',2,0,0,w,0)
+  c.textBaseline='middle';c.textAlign='left';c.fillStyle=active?'#ffcf83':'#c7ddff'
+  c.font=figures(11);c.fillText(active?'NOW':'NEXT',10,16)
+  c.textAlign='right';c.fillStyle='#fff';c.font=figures(16)
+  c.fillText(shape.name||'Chord',w-10,16,w-55)
+  const x=(s:number)=>25+(reverse?s-1:g.count-s)*gap
+  for(let f=0;f<=rows;f++){
+    const y=43+f*58/rows
+    line(c,f===0&&base===1?'#dddbe2':'#778193',f===0&&base===1?3:1,x(1),y,x(g.count),y)
+  }
+  c.font=figures(11);c.textAlign='center';c.fillStyle='#feb961'
+  if(base>1)c.fillText(String(base),10,43+29/rows)
+  shape.frets.forEach((f,i)=>{
+    const u=x(i+1),ink=stringColor(i+1)
+    line(c,'#9195a1',1,u,43,u,101)
+    if(f>0){
+      const y=43+(f-base+.5)*58/rows
+      disc(c,'#030610',u,y,6);disc(c,ink,u,y,4.7)
+    }else{
+      c.fillStyle=f?'#b4b9ca':ink;c.fillText(f?'×':'0',u,33)
+    }
+  })
+  c.restore()
 }

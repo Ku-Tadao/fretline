@@ -1,6 +1,6 @@
 import { routed,type Route } from './audio'
 import { analyze } from './native'
-import { barGrid,chordEvents,chordLabel,exportXml,finger,makeDraft,parseTuning,type DraftInfo } from './draft-data'
+import { barGrid,suggestSections,chordEvents,chordLabel,exportXml,finger,makeDraft,parseTuning,type DraftInfo } from './draft-data'
 import { DraftView } from './draft-view'
 import { clamp,clock,pitchName,TUNINGS,type Draft,type Pluck } from './music'
 import { $,button,esc,icon,input,problem,saveBlob,select,tell } from './ui'
@@ -9,6 +9,7 @@ import './draft.css'
 
 const view=new DraftView()
 const history:string[]=[]
+let editing:Studio['song']|undefined
 
 function snapshot(d:Draft){
   history.push(JSON.stringify(d))
@@ -17,9 +18,15 @@ function snapshot(d:Draft){
 
 /** Re-derive bars and expected events after any draft change, then redraw. */
 export function draftRefresh(app:Studio){
+  if(editing!==app.song){
+    editing=app.song
+    history.length=0
+    view.selected=-1
+  }
   const d=app.draft
   if(!d) return
   app.bars=barGrid(d,app.audio.duration)
+  if(app.song.generated)suggestSections(app.bars,d.notes)
   app.events=chordEvents(d)
   view.prepare(app)
 }
@@ -92,10 +99,10 @@ export function draftPanel(app:Studio){
   }
   const d=s.draft
   const stems=Object.keys(s.mixer)
-  const preferred=stems.includes('Guitar')?'Guitar':'mix'
+  const preferred=stems.includes('Guitar')?'Guitar':stems.includes('Bass')?'Bass':'mix'
   const createForm=`
     <div class="stack">
-      <label>Make<select id="draftKind"><option value="guitar">Guitar notes (single line)</option><option value="bass">Bass notes</option><option value="chords">Chord chart</option></select></label>
+      <label>Make<select id="draftKind"><option value="guitar">Guitar notes (single line)</option><option value="bass" ${s.generated?.kind==='bass'?'selected':''}>Bass notes</option><option value="chords">Chord chart</option></select></label>
       <label>From<select id="draftSource"><option value="mix">Full recording${side(s.route)}</option>${stems.map(n=>`<option value="${esc(n)}" ${n===preferred?'selected':''}>${esc(n)} stem${side(s.mixer[n].route)}</option>`).join('')}</select></label>
       <label>Channel<select id="draftChannel"><option value="mid">Both (mid)</option><option value="left">Left</option><option value="right">Right</option><option value="side">Side (L−R)</option></select></label>
       <button class="primary full" id="makeDraft">${icon('draft')} ${d?'Replace draft':'Create draft'}</button>

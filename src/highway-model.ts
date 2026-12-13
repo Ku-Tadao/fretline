@@ -110,6 +110,17 @@ export function visible(map:HighwayMap,c:WindowClock,seconds:number) {
   return {attacks,grid}
 }
 
+/** A short, smooth stage-light pulse at mapped beats. Ignore beats before A
+ * on a loop, and suppress the pulse during empty pre-roll. */
+export function beatLight(map:HighwayMap,c:WindowClock){
+  if(c.speed<=0)return 0
+  const i=indexAt(map.grid,c.position,b=>b.at)
+  const beat=map.grid[i]
+  if(!beat||c.loop&&c.b-c.a>=.08&&beat.at<c.a)return 0
+  const elapsed=(c.position-beat.at)/c.speed
+  return Math.max(0,1-elapsed/.34)**2*(beat.bar===undefined ? .6:1)
+}
+
 /** Keyboard navigation respects the active loop. */
 export function stepTarget(map:HighwayMap,c:WindowClock,direction:-1|1) {
   const list=map.attacks,lo=c.loop?c.a:0,hi=c.loop?c.b:c.duration
@@ -211,10 +222,11 @@ export function visibleHands(map:HighwayMap,c:WindowClock,seconds:number){
 /** Pinhole camera for the neck. x is the neck (fret units), h the height of
  * a string row on the board face (0 floor, 1 top), z time (0 strike, 1 far). */
 export function neckCamera(width:number,height:number,count:number,view:{lo:number;hi:number},mirror=false,lefty=false){
-  const depth=2.6
+  // A shallower vanishing point keeps stacked strings legible at distance.
+  const depth=1.65
   const board=clamp(height*.3,80,230)
   const ground=height-clamp(height*.1,34,64)
-  const far=clamp(height*.17,42,110)
+  const far=board/(1+depth)+clamp(height*.09,49,94)
   const horizon=(far*(1+depth)-ground)/depth
   const usable=width*.78
   const u0=fretX(view.lo),u1=fretX(view.hi)

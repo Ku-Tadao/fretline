@@ -9,7 +9,10 @@ import { Overview } from './overview'
 import { $,active,button,dialog,drawWave,esc,hoverWave,icon,input,problem,select,set,tell,tool } from './ui'
 import { noteDrop,opened,pick,recall,recentList,songId } from './recent'
 
+import type { Recording } from './generate'
+
 export type Song={
+  generated?:Recording
   chart?:Chart; title:string; artist:string; tab?:File; audio?:File; demo?:boolean; study?:boolean; data:Stereo; mixer:Mixer;
   track:number; soloGuide:boolean; anchors:Anchor[]; nudge:number; draft?:Draft; useDraft:boolean; id?:string
   /** Side of the recording heard and analyzed while it has no stems. Stems carry their own. */
@@ -106,6 +109,7 @@ export class Studio {
     this.mixing++
     this.trainer=undefined
     this.song=next
+    $('studio').classList.remove('library-open')
     this.selected=next.chart||next.draft?'mix':'draft'
     this.audio.update({speed:1,shift:0})
     this.audio.setAudio(this.heard())
@@ -189,7 +193,7 @@ export class Studio {
     set('title',s.title)
     $('title').title=s.title
     set('artist',s.artist)
-    set('source',s.demo?'Demo · 3 stems':s.audio?filename(s.audio.name)===s.title?'Recording':s.audio.name:'Tab playback')
+    set('source',s.generated?'Generated · '+s.generated.kind:s.demo?'Demo · 3 stems':s.audio?filename(s.audio.name)===s.title?'Recording':s.audio.name:'Tab playback')
     $('source').title=s.audio?.name||s.tab?.name||''
     const parts=select('part')
     parts.replaceChildren()
@@ -300,8 +304,16 @@ export class Studio {
     loop.style.left=100*a.a/a.duration+'%'
     loop.style.width=100*(a.b-a.a)/a.duration+'%'
     this.overview.paintLoop()
-    button('slower').disabled=a.speed<=0.5
-    button('faster').disabled=a.speed>=1.5
+    input('tempo').value=String(Math.round(a.speed*100))
+    for(const id of ['a','b'] as const){
+      const el=$('drag'+id)
+      el.style.left=100*a[id]/a.duration+'%'
+      el.setAttribute('aria-valuenow',a[id].toFixed(2))
+      el.setAttribute('aria-valuemax',String(a.duration))
+      el.title=id.toUpperCase()+' · '+clock(a[id],true)
+    }
+    button('slower').disabled=a.speed<=0.25
+    button('faster').disabled=a.speed>=(this.highway.practice?1:1.5)
     button('up').disabled=a.shift>=12
     button('down').disabled=a.shift<=-12
     input('volume').value=String(Math.round(a.volume*100));active('mute',!a.volume)
@@ -354,7 +366,7 @@ export class Studio {
     if(b){
       if(i!==this.barIndex){
         this.barIndex=i;this.beat=-1
-        set('bar',`Bar ${b.no+1} / ${this.bars.at(-1)!.no+1}`)
+        set('bar',b.no<0?'':`Bar ${b.no+1} / ${this.bars.at(-1)!.no+1}`)
         set('bpm',Math.round(b.bpm)+' BPM')
         $('pulse').innerHTML='<i></i>'.repeat(clamp(b.beats,0,16))
       }
@@ -431,7 +443,7 @@ export class Studio {
     const a=this.audio
     if(setting==='speed'){
       this.trainer=undefined
-      a.update({speed:amount?clamp(Math.round((a.speed+amount)*100)/100,0.5,1.5):1})
+      a.update({speed:amount?clamp(Math.round((a.speed+amount)*100)/100,0.25,this.highway.practice?1:1.5):1})
     } else a.update({shift:amount?clamp(a.shift+amount,-12,12):0})
     this.hooks.seek?.(this)
     this.updateControls()
@@ -471,6 +483,10 @@ export class Studio {
       this.score.zoom=clamp(this.score.zoom+d,0.75,2);this.renderSheet()
     }
     on('larger',()=>zoom(0.125));on('smaller',()=>zoom(-0.125))
+    input('tempo').oninput=()=>{
+      const delta=+input('tempo').value/100-this.audio.speed
+      if(delta)this.adjust('speed',delta)
+    }
     on('slower',()=>this.adjust('speed',-0.05));on('faster',()=>this.adjust('speed',0.05));on('rate',()=>this.adjust('speed',0))
     on('down',()=>this.adjust('shift',-1));on('up',()=>this.adjust('shift',1));on('shift',()=>this.adjust('shift',0))
     on('pointA',()=>this.mark(true));on('pointB',()=>this.mark(false))
@@ -520,6 +536,7 @@ export class Studio {
       if(document.querySelector('dialog[open]'))return
       if(this.busy){if(k==='escape')this.job?.abort();return}
       if(e.ctrlKey&&k==='o'){e.preventDefault();$('open').click();return}
+      if($('studio').classList.contains('library-open'))return
       if(e.ctrlKey||e.altKey||e.metaKey)return
       if(e.target instanceof HTMLInputElement||e.target instanceof HTMLSelectElement){
         if(k!==' '||e.target instanceof HTMLSelectElement||e.target.type!=='range')return

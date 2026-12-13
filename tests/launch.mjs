@@ -6,7 +6,7 @@ import { setTimeout as delay } from 'node:timers/promises'
 import { chromium } from 'playwright-core'
 
 // Only the Fretline child receives these WebView2 test options. Never connect to a user's browser.
-export async function launch(file=process.argv[2]||'src-tauri/target/release/fretline.exe') {
+export async function launch(file=process.argv[2]||'src-tauri/target/release/fretline.exe',entry='studio') {
   const exe=resolve(file), cache=resolve('.cache/e2e')
   await mkdir(cache,{recursive:true})
   const profile=await mkdtemp(join(cache,'profile-'))
@@ -46,6 +46,10 @@ export async function launch(file=process.argv[2]||'src-tauri/target/release/fre
     })
     page.on('pageerror',e=>{console.error('[JS]',String(e));errors.push(String(e))})
     page.setDefaultTimeout(12000)
+    if(entry==='studio'){
+      await page.locator('#resume').click()
+      await page.locator('#studioTools').click()
+    }
     console.log('Launched',exe,'PID',child.pid)
     return {page,ctx,child,errors,close}
   }catch(e){ await close(); throw e }
