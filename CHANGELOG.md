@@ -8,6 +8,7 @@
 - Fretline now reads slides, hammer-ons and pull-offs, palm mutes, natural and artificial harmonics, vibrato and bend sizes from Guitar Pro and MusicXML. Both layouts mark them; in Neck, slides travel across the frets.
 - Added **Left-handed** to flip the neck. In Neck, **Mirror** puts the low string on top. Still Canvas 2D with no new dependencies.
 - The screen stays awake while a song plays, or while Wait or Score mode is listening to your input, and may sleep again when you pause or stop. Turn it off under **Help** (the **?** button).
+- The fretboard under the tab has a **Left-handed** option that puts the nut on the right, and a separate **Low on top** option that puts the lowest string on the top row. Fret numbers and labels stay readable. Both choices are remembered between sessions.
 
 ## 0.2.0 (3D highway)
 
