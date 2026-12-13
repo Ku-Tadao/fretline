@@ -25,6 +25,7 @@ if (-not $SkipDesktop) {
   Invoke-Check 'Desktop: device discovery failures and retry' { node tests/device-retry.mjs }
   Invoke-Check 'Desktop: score settlement, replay and loop turns' { node tests/transport-live.mjs }
   Invoke-Check 'Desktop: drafts and listening' { node tests/draft-live.mjs }
+  Invoke-Check 'Desktop: recording, playing and deleting takes' { node tests/takes-live.mjs }
 }
 if (-not $SkipMeasure) { Invoke-Check 'Transcription measurement (RESULTS.md)' { npx tsx tests/measure.ts } }
 if ($failed.Count) { Write-Host "`n$($failed.Count) failed: $($failed -join ', ')" -ForegroundColor Red; exit 1 }

@@ -17,7 +17,12 @@ fn main() {
             worker::push_audio,
             worker::read_stem,
             worker::cancel_job,
-            worker::run_job
+            worker::run_job,
+            worker::read_input,
+            worker::take_files,
+            worker::take_read,
+            worker::take_write,
+            worker::take_delete
         ])
         .run(tauri::generate_context!())
         .expect("Fretline could not start");

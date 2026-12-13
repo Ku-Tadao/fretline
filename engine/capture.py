@@ -16,6 +16,30 @@ from pitch import estimate
 
 HOP = 512
 EMIT_EVERY = 2
+TAPE_SECONDS = 16 * 60
+
+
+class Tape:
+    """Raw input as mono int16 in a ring file (input.pcm in the job folder) so the app can keep takes.
+
+    Stream sample n sits at byte (n % size) * 2, and the Detector's event `time` is n / rate, so a
+    take is cut from the same clock the scorer uses. A listen job truncates the file when it starts.
+    """
+    def __init__(self, rate, path='input.pcm'):
+        self.size = int(rate * TAPE_SECONDS)
+        self.n = 0
+        self.file = open(path, 'w+b')
+
+    def write(self, block):
+        pcm = (np.clip(block, -1, 1) * 32767).astype('<i2')
+        while len(pcm):
+            at = self.n % self.size
+            part = pcm[:self.size - at]
+            self.file.seek(at * 2)
+            self.file.write(part.tobytes())
+            self.n += len(part)
+            pcm = pcm[len(part):]
+        self.file.flush()  # A take may be cut as soon as the app sees the event for this block.
 
 
 class Detector:
@@ -176,6 +200,7 @@ def listen(config, emit):
     pick = 0 if 'ASIO' in driver else channel
     q = queue.Queue(maxsize=400)
     det = Detector(rate)
+    tape = Tape(rate)
 
     def callback(indata, frames, t, status):
         try:
@@ -191,6 +216,7 @@ def listen(config, emit):
             block = q.get()
             # Ages are measured from the end of the newest block; account for queued audio.
             backlog = q.qsize() * 256 / rate
+            tape.write(block)
             for ev in det.feed(block):
                 if ev['onset'] is not None:
                     ev['onset'] = round(ev['onset'] + backlog, 4)
@@ -203,10 +229,12 @@ def play_file(config, emit):
     mono = pcm.astype(np.float32).mean(axis=1) / 32768
     rate = 44100
     det = Detector(rate)
+    tape = Tape(rate)
     emit('connected', sampleRate=rate, driver='Recorded file', channels=1, latency=0)
     realtime = config.get('realtime', True)
     start = time.perf_counter()
     for i in range(0, len(mono), 256):
+        tape.write(mono[i:i + 256])
         for ev in det.feed(mono[i:i + 256]):
             print_event(emit, ev)
         if realtime:

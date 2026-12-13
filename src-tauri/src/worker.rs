@@ -261,3 +261,97 @@ pub async fn run_job(
         .await
         .map_err(message)?
 }
+
+/// Raw input from the running (or last) listen job: mono int16 ring written by engine/capture.py.
+#[tauri::command]
+pub fn read_input(workspace: State<'_, Workspace>, offset: u64) -> Reply<Response> {
+    if offset > MAX_TAPE || !offset.is_multiple_of(2) {
+        return Err("Invalid input request".into());
+    }
+    let mut file = File::open(workspace.scratch.path().join("input.pcm")).map_err(message)?;
+    file.seek(SeekFrom::Start(offset)).map_err(message)?;
+    let mut bytes = Vec::new();
+    file.take(BLOCK as u64)
+        .read_to_end(&mut bytes)
+        .map_err(message)?;
+    Ok(Response::new(bytes))
+}
+
+// 16 minutes of 192 kHz mono int16, the largest ring capture.py can write.
+const MAX_TAPE: u64 = 192_000 * 2 * 960;
+// One take file: 16 minutes of 96 kHz mono WAV. The total cap is kept by src/takes.ts.
+const MAX_TAKE: usize = 96_000 * 2 * 960 + 44;
+
+/// Takes live in the app data folder (FRETLINE_TAKES overrides it for tests).
+fn takes_dir(app: &AppHandle) -> Reply<PathBuf> {
+    use tauri::Manager;
+    let dir = match std::env::var_os("FRETLINE_TAKES") {
+        Some(dir) => PathBuf::from(dir),
+        None => app.path().app_data_dir().map_err(message)?.join("takes"),
+    };
+    fs::create_dir_all(&dir).map_err(message)?;
+    Ok(dir)
+}
+
+/// Web content names a file, never a path: lowercase id plus .wav or .json.
+fn take_file(app: &AppHandle, name: &str) -> Reply<PathBuf> {
+    let (stem, ext) = name.rsplit_once('.').ok_or("Invalid take name")?;
+    let valid = (1..=64).contains(&stem.len())
+        && stem
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+        && matches!(ext, "wav" | "json");
+    if !valid {
+        return Err("Invalid take name".into());
+    }
+    Ok(takes_dir(app)?.join(name))
+}
+
+#[tauri::command]
+pub fn take_files(app: AppHandle) -> Reply<Vec<Value>> {
+    let mut out = Vec::new();
+    for entry in fs::read_dir(takes_dir(&app)?).map_err(message)? {
+        let entry = entry.map_err(message)?;
+        let name = entry.file_name().to_string_lossy().to_string();
+        if take_file(&app, &name).is_ok() {
+            out.push(json!({"name":name,"size":entry.metadata().map_err(message)?.len()}));
+        }
+    }
+    Ok(out)
+}
+
+#[tauri::command]
+pub fn take_read(app: AppHandle, name: String) -> Reply<Response> {
+    fs::read(take_file(&app, &name)?)
+        .map(Response::new)
+        .map_err(message)
+}
+
+#[tauri::command]
+pub fn take_write(app: AppHandle, request: Request<'_>) -> Reply<()> {
+    let InvokeBody::Raw(bytes) = request.body() else {
+        return Err("Expected take bytes".into());
+    };
+    if bytes.len() > MAX_TAKE {
+        return Err("This take is too long to keep.".into());
+    }
+    let name = request
+        .headers()
+        .get("x-take")
+        .and_then(|v| v.to_str().ok())
+        .ok_or("Missing take name")?;
+    let path = take_file(&app, name)?;
+    // Write beside it and rename, so a crash never leaves half a take under its real name.
+    let part = path.with_extension("part");
+    fs::write(&part, bytes).map_err(message)?;
+    fs::rename(&part, &path).map_err(message)
+}
+
+#[tauri::command]
+pub fn take_delete(app: AppHandle, name: String) -> Reply<()> {
+    let path = take_file(&app, &name)?;
+    match fs::remove_file(path) {
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(message(e)),
+        _ => Ok(()),
+    }
+}

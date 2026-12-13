@@ -75,6 +75,14 @@ Choose **Wait mode** to have the song stop at each note until you play it, or **
 
 Each A–B pass starts a new score. A note at B belongs to the next section. Replaying a finished song scores from the start. Wait mode returns to the next unplayed note even if the display briefly stalls.
 
+### Recording takes
+
+With an input running, press **Record** under **Takes** in the Input panel. Playback starts from the loop start (or where you are) and records your instrument for one pass: to the end of the song, to B in a loop, or until you pause. The take is lined up with the song using your latency offset, so calibrate first. It keeps its time range, date, speed and, in Score mode, your accuracy. Wait mode can't record, because it stops the song at every note.
+
+Each take has a play button. It plays the take together with the song at the speed you recorded it, with whatever stems you have muted or soloed in Mix. The **Song – Take** slider sets the balance; slide it to Take to hear only yourself. You can also export a take as a WAV or delete it, or delete every take of the song at once.
+
+Takes are stored as WAV files in `%APPDATA%\local.fretline.practice\takes`. Together they are capped at 1 GB, about three hours at 48 kHz. When a new take would exceed the cap, the oldest takes are deleted first and Fretline tells you how many. While an input runs, its raw signal also goes to a file in Fretline's private temporary folder (the last 16 minutes, overwritten as you play), which is where takes are cut from.
+
 ## What to expect from drafts
 
 Automatic transcription is hard, and the free state of the art is uneven. Measured on synthesized versions of four real tabs (see [RESULTS.md](RESULTS.md)):
@@ -130,10 +138,11 @@ This runs every automated check:
 - CPU stem reconstruction, error recovery, and GPU parity if DirectML is available
 - the input detector on recorded audio (including a 5-string's low B, noise and 50 Hz hum)
 - PortAudio library selection, recording-clock scoring, replay, loop and wait behaviour
+- the take store (per-song lists, the size cap, cleanup) and the take timing against the scorer's strike times
 - MusicXML export and re-import of chords, dotted notes and cross-bar ties
 - highway projection, 4–8-string imports, sustaining chords, repeat boundaries, 30,000-note scores and the original chord study
 - the actual desktop highway, including click-to-seek, tempo and alignment changes, mirror and focus, minimum window size, hit/miss pixels, wait mode and a five-string draft
-- the desktop app end to end: player, sync, GPU stems, drafts, the editor, and scoring and wait mode fed by a recording
+- the desktop app end to end: player, sync, GPU stems, drafts, the editor, scoring and wait mode fed by a recording, and recording, playing, exporting and deleting takes
 - the transcription measurement that writes RESULTS.md
 
 Add `-SkipDesktop` or `-SkipMeasure` when running `scripts\test.ps1` directly to shorten it.

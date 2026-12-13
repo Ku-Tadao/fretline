@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Added takes. With an input running, **Record** in the Input panel captures your instrument for one pass of the song or an A–B loop, lined up with the song by the latency offset. The input worker writes the raw signal it already captures to a temporary ring file, so no second device is opened.
+- Each take keeps its time range, date, speed and score accuracy. Play it alone or with the song and stems through a balance slider, export it as WAV, or delete it. Takes are stored in the app data folder, capped at 1 GB; the oldest go first.
+- Added tests for the take store and for take timing against the scorer, and a desktop test that records, plays, exports and deletes takes using the recorded guitar fixture.
+
 ## 0.2.0 (3D highway)
 
 - Added a perspective note highway alongside Scroll and Page. It uses the existing transport, per-string fret positions, sync anchors and practice judgements. Audio-only, percussion and non-fretted parts keep their usual views.
