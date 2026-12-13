@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The fretboard under the tab has a **Left-handed** option that puts the nut on the right, and a separate **Low on top** option that puts the lowest string on the top row. Fret numbers and labels stay readable. Both choices are remembered between sessions.
+
 ## 0.2.0 (3D highway)
 
 - Added a perspective note highway alongside Scroll and Page. It uses the existing transport, per-string fret positions, sync anchors and practice judgements. Audio-only, percussion and non-fretted parts keep their usual views.
