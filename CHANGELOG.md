@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- The screen stays awake while a song plays, or while Wait or Score mode is listening to your input, and may sleep again when you pause or stop. Turn it off under **Help** (the **?** button).
+
 ## 0.2.0 (3D highway)
 
 - Added a perspective note highway alongside Scroll and Page. It uses the existing transport, per-string fret positions, sync anchors and practice judgements. Audio-only, percussion and non-fretted parts keep their usual views.

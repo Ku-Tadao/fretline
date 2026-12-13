@@ -210,8 +210,8 @@ h1,.sub span,.filebox small{white-space:nowrap;overflow:hidden;text-overflow:ell
 #panel .channel button[aria-pressed=true]{background:#2c1a20;border-color:#ff7a6666;color:var(--coral)}
 #panel .channel button.solo[aria-pressed=true]{background:var(--text);border-color:var(--text);color:#111}
 #panel .channel small{width:38px;text-align:right;font-variant-numeric:tabular-nums}
-#panel .check{display:flex;align-items:center;gap:7px;font:inherit;font-size:12.5px;text-transform:none;letter-spacing:0;color:var(--muted)}
-#panel .check>*{font-size:12.5px;color:var(--muted)}
+:is(#panel,dialog) .check{display:flex;align-items:center;gap:7px;font:inherit;font-size:12.5px;text-transform:none;letter-spacing:0;color:var(--muted)}
+:is(#panel,dialog) .check>*{font-size:12.5px;color:var(--muted)}
 #panel details{display:block}
 #panel summary{cursor:pointer;font-weight:600;font-size:13px;border-radius:6px}
 #panel details[open] summary{margin-bottom:12px}

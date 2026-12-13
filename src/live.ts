@@ -36,6 +36,8 @@ const EARLY_MS=250
 // from the playback cursor, especially when no instrument is connected.
 export type PracticeMark={index:number;grade:Judgement;stamp:number}
 const marks:PracticeMark[]=[]
+/** Input is connected and Wait or Score mode is judging it. */
+export const practising=()=>!!state.connected&&state.mode!=='off'
 export const practiceMarks=():readonly PracticeMark[]=>marks
 function mark(index:number,grade:Judgement){
   const stamp=performance.now()
