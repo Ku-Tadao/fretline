@@ -1,7 +1,8 @@
 import type { Studio } from './studio'
-import { clamp, pitchName, type Draft } from './music'
-import { camera, mapHighway, fullyFretted, stepTarget, visible, type Camera, type HighwayMap } from './highway-model'
-import { scenery } from './highway-scene'
+import { clamp, pitchName, type Draft, type Pluck } from './music'
+import { camera, mapHighway, fullyFretted, neckCamera, neckView, stepTarget, visible, visibleHands, type Camera, type HighwayMap } from './highway-model'
+import { coast, scenery } from './highway-scene'
+import { paintNeck } from './highway-neck'
 import { paintHighway, type NoteBox } from './highway-paint'
 import { practiceMarks, type PracticeMark } from './live'
 import { $, active, button, set, tell } from './ui'
@@ -24,6 +25,10 @@ export class Highway {
   private last=''
   private animating=false
   private mirror=false
+  // Neck: left to right is the guitar neck. Lanes: one lane per string.
+  private neck=localStorage.getItem('fretline.layout')==='neck'
+  private lefty=localStorage.getItem('fretline.lefty')==='on'
+  private maxFret=24
   private wide=false
   private span=3
   private lastDraft?:Draft
@@ -35,6 +40,16 @@ export class Highway {
     $('highway').onclick=()=>this.show(true)
     $('mirror').onclick=()=>{
       this.mirror=!this.mirror
+      this.show(true)
+    }
+    $('layout').onclick=()=>{
+      this.neck=!this.neck
+      localStorage.setItem('fretline.layout',this.neck?'neck':'lanes')
+      this.show(true)
+    }
+    $('lefty').onclick=()=>{
+      this.lefty=!this.lefty
+      localStorage.setItem('fretline.lefty',this.lefty?'on':'off')
       this.show(true)
     }
     $('wide').onclick=()=>this.focus(!this.wide)
@@ -79,7 +94,12 @@ export class Highway {
     $('score').inert=value
     $('draft').inert=value
     active('scroll',!value&&!s.page);active('page',!value&&s.page)
-    active('highway',value);active('mirror',this.mirror)
+    active('highway',value);active('mirror',this.mirror);active('lefty',this.lefty);active('layout',this.neck)
+    $('surface').closest('.sheet')!.classList.toggle('neck-view',this.neck)
+    set('layout',this.neck?'Neck':'Lanes')
+    button('layout').title=this.neck?'Neck view: frets left to right. Switch to one lane per string':
+      'Lanes view: one lane per string. Switch to the guitar neck, frets left to right'
+    button('mirror').title=this.neck?'Put the low string on top':'Reverse the lane order for left-handed practice'
     this.invalidate()
     this.geometry=undefined
     this.boxes=[]
@@ -133,7 +153,13 @@ export class Highway {
     this.app.renderSheet()
   }
   private timeline(){
-    return this.map??=mapHighway(this.app.events,this.app.bars,this.tuning.length,t=>this.app.toAudio(t))
+    if(!this.map){
+      this.map=mapHighway(this.app.events,this.app.bars,this.tuning.length,t=>this.app.toAudio(t))
+      let top=0
+      for(const a of this.map.attacks)for(const {p} of a.notes)top=Math.max(top,p.fret,p.slideTo??0,p.slideFrom??0)
+      this.maxFret=Math.max(24,top)
+    }
+    return this.map
   }
   private fit(dpr:number){
     this.dpr=dpr
@@ -143,12 +169,17 @@ export class Highway {
     const base=this.background.getContext('2d',{alpha:false})!
     base.setTransform(dpr,0,0,dpr,0,0)
     this.geometry=camera(this.width,this.height,this.tuning.length,this.mirror)
-    scenery(base,this.geometry)
+    // The neck camera moves, so only the sky and coast are static there.
+    if(this.neck)coast(base,this.geometry)
+    else scenery(base,this.geometry)
   }
   private describe(transpose:number){
     this.transpose=transpose
     const names=this.tuning.map((p,i)=>(this.tuning.length-i)+' '+pitchName(p+transpose))
-    this.canvas.setAttribute('aria-label','3D highway. Strings left to right: '+
+    if(this.neck)this.canvas.setAttribute('aria-label','3D neck. Strings top to bottom: '+
+      (this.mirror?names:names.reverse()).join(', ')+'. Frets run '+(this.lefty?'right to left':'left to right')+
+      '. Play each fret at the board. Zero means open.')
+    else this.canvas.setAttribute('aria-label','3D highway. Strings left to right: '+
       (this.mirror?names.reverse():names).join(', ')+'. Play at the amber line. Zero means open.')
   }
   paint(t:number){
@@ -175,11 +206,21 @@ export class Highway {
     c.setTransform(ratio,0,0,ratio,0,0)
     const capo=this.app.draft?.capo??this.app.part?.capo??0
     if(capo+a.shift!==this.transpose)this.describe(capo+a.shift)
-    this.boxes=paintHighway(c,g,frame,this.span,this.tuning,this.transpose,grades,now,this.reduce.matches)
+    const clock={position:t,speed:a.speed,duration:a.duration,loop:a.loop,a:a.a,b:a.b}
+    if(this.neck){
+      const view=neckView(this.timeline().views,t,this.reduce.matches)
+      const n=neckCamera(this.width,this.height,this.tuning.length,view,this.mirror,this.lefty)
+      this.boxes=paintNeck(c,n,frame,visibleHands(this.timeline(),clock,this.span),this.span,this.maxFret,
+        this.tuning,this.transpose,grades,now,this.reduce.matches)
+    }else this.boxes=paintHighway(c,g,frame,this.span,this.tuning,this.transpose,grades,now,this.reduce.matches)
     const cue=frame.attacks.findLast(n=>n.dt>=-.095&&n.dt<=.012)??
       frame.attacks.find(n=>n.dt>0)??frame.attacks.at(-1)
     const text=cue?(cue.dt<-.095?'Hold':cue.dt<=.012?'Now':'Next')+'  ·  '+cue.notes.map(({p})=>
-      'S'+p.string+' '+(p.fret===0?'open':'fret '+p.fret)+(p.bend?' bend':'')).join('  +  '):''
+      'S'+p.string+' '+(p.fret===0?'open':'fret '+p.fret)+techniqueText(p)).join('  +  '):''
     set('wayCue',text)
   }
 }
+
+const techniqueText=(p:Pluck)=>[p.legato==='h'&&'hammer-on',p.legato==='p'&&'pull-off',p.mute&&'palm mute',
+  p.harmonic&&p.harmonic+' harmonic',p.slideFrom!==undefined&&'slide in',p.slideTo!==undefined&&'slide to '+p.slideTo,
+  p.bend&&'bend '+p.bend,p.vibrato&&'vibrato'].filter(Boolean).map(t=>' '+t).join('')

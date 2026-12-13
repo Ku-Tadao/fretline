@@ -28,7 +28,7 @@ export function disc(c:Pen,color:Ink,x:number,y:number,r:number){
 
 /** Original Copper Coast panorama. All scenery is deterministic, drawn only
  * on resize or tuning changes. No time-based scenery motion or screen shake. */
-function coast(c:Pen,g:Camera){
+export function coast(c:Pen,g:Pick<Camera,'width'|'height'|'centre'|'far'>){
   const {width:w,height:h,centre:cx,far:f}=g
   const water=f*1.04
   let seed=135

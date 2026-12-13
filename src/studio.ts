@@ -4,6 +4,7 @@ import { clock,clamp,loadTab,mapTime,indexAt,pitchName,targets,synthesize,type B
   type Anchor,type Stereo,type Target } from './music'
 import { Engraving } from './notation'
 import { Highway } from './highway'
+import { TempoTrainer,trainerSettings } from './tempo-trainer'
 import { $,active,button,dialog,drawWave,esc,hoverWave,icon,input,problem,select,set,tell,tool } from './ui'
 
 export type Song={
@@ -16,7 +17,8 @@ export type Hooks={
   panel?:(app:Studio,p:Panel)=>boolean
   refresh?:(app:Studio)=>void
   tick?:(app:Studio,time:number,follow:boolean)=>void
-  seek?:(app:Studio)=>void
+  seek?:(app:Studio,position?:number)=>void
+  trainingBlocked?:()=>boolean
   play?:(app:Studio)=>Promise<boolean>
   pause?:(app:Studio)=>void
   change?:(app:Studio)=>void
@@ -46,6 +48,8 @@ export class Studio {
   private viewPlaying=false
   private lastVolume=0.68
   private mixing=0
+  private trainer?:TempoTrainer
+  private get canTrain(){const a=this.audio;return a.loop&&a.b<=a.duration&&a.b-a.a>=0.5&&!this.hooks.trainingBlocked?.()}
   constructor(public hooks:Hooks={}){
     this.bind()
     this.score.onSeek=s=>this.seek(this.toAudio(s))
@@ -92,6 +96,7 @@ export class Studio {
   install(next:Song){
     this.pause()
     this.mixing++
+    this.trainer=undefined
     this.song=next
     this.selected=next.chart||next.draft?'mix':'draft'
     this.audio.update({speed:1,shift:0})
@@ -258,6 +263,7 @@ export class Studio {
     input('seek').max=String(a.duration)
     set('duration',clock(a.duration));set('rate',Math.round(a.speed*100)+'%');set('shift',(a.shift>0?'+':'')+a.shift+' st')
     active('repeat',a.loop)
+    this.showTrainer()
     $('pointA').title='Set start · '+clock(a.a,true)+' ( [ )'
     $('pointB').title='Set end · '+clock(a.b,true)+' ( ] )'
     const loop=$('loopSpan')
@@ -283,6 +289,7 @@ export class Studio {
   }
   seek(seconds:number){
     if(!Number.isFinite(seconds)) return
+    this.trainer=undefined
     if(this.audio.loop&&(seconds<this.audio.a||seconds>=this.audio.b)) this.audio.update({loop:false})
     this.audio.seek(seconds)
     this.hooks.seek?.(this)
@@ -340,16 +347,61 @@ export class Studio {
     requestAnimationFrame(this.frame)
     const a=this.audio
     if(!this.song) return
+    this.advanceTrainer()
     const time=a.position
     this.hooks.tick?.(this,time,a.playing||this.frameTime!==time)
     // Let wait mode claim a final note even when the frame lands at EOF.
     if(a.playing&&!a.loop&&time>=a.duration) this.pause()
     this.paint()
   }
+  private showTrainer(){
+    const t=this.trainer
+    active('trainer',!!t&&!t.done)
+    const status=t?(t.done?'Target reached: '+t.speed+'%.':
+      t.speed+'% → '+t.settings.target+'%. '+t.remaining+' '+(t.remaining===1?'pass':'passes')+' to the next increase.'):
+      this.hooks.trainingBlocked?.()?'Switch out of Wait mode to use the trainer.':
+      this.canTrain?'Start at A and build up your speed on every set of passes.':'Turn on an A–B loop at least half a second long first.'
+    set('trainerStatus',status)
+    $('trainer').title='Speed trainer: '+status
+    button('trainerStart').disabled=!this.canTrain
+    button('trainerStop').hidden=!t
+  }
+  stopTrainer(){
+    this.trainer=undefined
+    this.showTrainer()
+  }
+  private advanceTrainer(){
+    const t=this.trainer,a=this.audio
+    if(!t)return
+    if(!this.canTrain){this.stopTrainer();return}
+    if(!a.playing||t.done)return
+    const before=t.remaining,rate=t.observe(a.loopClock,a.loopTurn)
+    if(rate!==undefined){
+      a.update({speed:rate/100})
+      this.hooks.seek?.(this,a.a)
+      this.updateControls()
+      if(t.done)tell('Speed trainer target reached: '+rate+'%.')
+    } else if(t.remaining!==before)this.showTrainer()
+  }
+  private startTrainer(){
+    if(!this.canTrain)return
+    const settings=trainerSettings(...(['trainerFrom','trainerTarget','trainerStep','trainerPasses'] as const)
+      .map(id=>input(id).valueAsNumber) as [number,number,number,number])
+    if(!settings){set('trainerStatus','Use whole numbers and set a target above the starting speed.');return}
+    this.trainer=new TempoTrainer(settings)
+    this.audio.update({speed:settings.start/100},this.audio.a)
+    this.hooks.seek?.(this,this.audio.a)
+    this.updateControls()
+    this.paint(true)
+    dialog('trainerDlg').close()
+    tell('Speed trainer ready at '+settings.start+'%.')
+  }
   private adjust(setting:'speed'|'shift',amount:number){
     const a=this.audio
-    if(setting==='speed') a.update({speed:amount?clamp(Math.round((a.speed+amount)*100)/100,0.5,1.5):1})
-    else a.update({shift:amount?clamp(a.shift+amount,-12,12):0})
+    if(setting==='speed'){
+      this.trainer=undefined
+      a.update({speed:amount?clamp(Math.round((a.speed+amount)*100)/100,0.5,1.5):1})
+    } else a.update({shift:amount?clamp(a.shift+amount,-12,12):0})
     this.hooks.seek?.(this)
     this.updateControls()
     this.paint(true)
@@ -358,11 +410,13 @@ export class Studio {
     const a=this.audio,p=a.position
     if(start) {
       if(p>a.duration-0.08) return tell('Choose a start before the end of the recording.',true)
+      this.trainer=undefined
       a.update({a:p,b:p>=a.b-0.08?a.duration:a.b})
       if(a.loop) this.hooks.seek?.(this)
       tell('Loop starts at '+clock(p,true))
     } else {
       if(p<=a.a+0.08) return tell('Set the end after point A.',true)
+      this.trainer=undefined
       a.update({b:p,loop:true})
       this.hooks.seek?.(this)
       tell('Looping '+clock(a.a,true)+' – '+clock(a.b,true))
@@ -389,7 +443,10 @@ export class Studio {
     on('slower',()=>this.adjust('speed',-0.05));on('faster',()=>this.adjust('speed',0.05));on('rate',()=>this.adjust('speed',0))
     on('down',()=>this.adjust('shift',-1));on('up',()=>this.adjust('shift',1));on('shift',()=>this.adjust('shift',0))
     on('pointA',()=>this.mark(true));on('pointB',()=>this.mark(false))
-    on('repeat',()=>{this.audio.update({loop:!this.audio.loop});this.hooks.seek?.(this);this.updateControls()})
+    on('repeat',()=>{this.trainer=undefined;this.audio.update({loop:!this.audio.loop});this.hooks.seek?.(this);this.updateControls()})
+    on('trainer',()=>{this.showTrainer();dialog('trainerDlg').showModal()})
+    on('trainerStop',()=>{this.stopTrainer();dialog('trainerDlg').close();tell('Speed trainer stopped. Current speed kept.')})
+    $<HTMLFormElement>('trainerForm').onsubmit=e=>{e.preventDefault();this.startTrainer()}
     on('mute',()=>{if(this.audio.volume)this.lastVolume=this.audio.volume;this.audio.setVolume(this.audio.volume?0:this.lastVolume);this.updateControls()})
     select('part').onchange=()=>void this.switchTrack(select('part').value)
     input('volume').oninput=()=>{this.audio.setVolume(+input('volume').value/100);this.updateControls()}

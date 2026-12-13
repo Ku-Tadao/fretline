@@ -24,6 +24,7 @@ if (-not $SkipDesktop) {
   Invoke-Check 'Desktop: sync and GPU stems' { node tests/pair.mjs }
   Invoke-Check 'Desktop: device discovery failures and retry' { node tests/device-retry.mjs }
   Invoke-Check 'Desktop: score settlement, replay and loop turns' { node tests/transport-live.mjs }
+  Invoke-Check 'Desktop: A–B speed trainer' { node tests/trainer-live.mjs }
   Invoke-Check 'Desktop: drafts and listening' { node tests/draft-live.mjs }
 }
 if (-not $SkipMeasure) { Invoke-Check 'Transcription measurement (RESULTS.md)' { npx tsx tests/measure.ts } }

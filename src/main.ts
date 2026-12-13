@@ -22,7 +22,8 @@ const app=new Studio({
     liveHooks.tick(app,time)
   },
   async play(app){liveHooks.play(app);return false},
-  seek:app=>liveHooks.seek(app),
+  seek:(app,position)=>liveHooks.seek(app,position),
+  trainingBlocked:liveHooks.trainingBlocked,
   change:app=>liveHooks.seek(app),
   pause:app=>liveHooks.pause(app),
   key:(app,k)=>liveHooks.key(app,k)||(!app.highway.on&&draftKey(app,k)),

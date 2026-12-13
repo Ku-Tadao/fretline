@@ -1,4 +1,4 @@
-import { clamp, pitchName } from './music'
+import { clamp, pitchName, type Pluck } from './music'
 import { type Camera, type visible } from './highway-model'
 import { disc, figures, gradient, line, path, stringColor, type Pen } from './highway-scene'
 import type { PracticeMark } from './live'
@@ -31,7 +31,38 @@ function beats(c:Pen,g:Camera,frame:Frame,span:number) {
   }
 }
 
-function fret(c:Pen,x:number,y:number,hw:number,hh:number,label:string,ink:string,on:boolean,bend:boolean){
+// Bends are written in whole steps: ½ is one semitone, full is two.
+const amount=(semitones:number)=>{
+  const steps=Math.round(semitones*2)/4
+  return steps===1?'full':(Math.floor(steps)||'')+(['','¼','½','¾'][Math.round(steps%1*4)])
+}
+/** Technique marks shared by both layouts: H, P and PM tags, slide and
+ * vibrato signs, a diamond for harmonics and a bend arrow sized to the bend. */
+export function mark(c:Pen,x:number,y:number,hw:number,hh:number,p:Pluck){
+  const slide=p.slideTo!==undefined?p.slideTo>p.fret?'↗':'↘':p.slideFrom!==undefined?p.slideFrom<p.fret?'↗':'↘':''
+  const tag=[p.legato?.toUpperCase(),p.mute&&'PM',slide,p.vibrato&&'vib'].filter(Boolean).join(' ')
+  const size=clamp(hh*.85,9,14)
+  if(tag){
+    c.font=figures(size)
+    const w=c.measureText(tag).width+8,left=x-hw-2,top=y-hh-size-4
+    c.fillStyle='#0a101ce8';c.beginPath();c.roundRect(left,top,w,size+4,3);c.fill()
+    c.fillStyle='#fff1cf';c.textAlign='left';c.textBaseline='middle';c.fillText(tag,left+4,top+size/2+2.5)
+  }
+  if(p.harmonic){
+    const r=hh*.55,d=x+hw+r*.4
+    path(c,'#f4f7ff',d,y-r,d+r*.75,y,d,y+r,d-r*.75,y)
+    if(p.harmonic==='artificial')disc(c,'#0a1120',d,y,r*.25)
+  }
+  if(p.bend){
+    const arrow=x+hw*.75,tip=y-hh-6-hh*Math.min(4,p.bend)*.45
+    line(c,'#f8f2d8',1.8,arrow,y-hh*.6,arrow,tip+4)
+    path(c,'#f8f2d8',arrow-4.5,tip+5,arrow+4.5,tip+5,arrow,tip-2)
+    c.font=figures(size);c.textAlign='left';c.textBaseline='middle'
+    c.fillStyle='#f8f2d8';c.fillText(amount(p.bend),arrow+5,tip+2)
+  }
+}
+
+function fret(c:Pen,x:number,y:number,hw:number,hh:number,label:string,ink:string,on:boolean,p:Pluck){
   const cut=Math.min(hh*.55,hw*.35)
   const face=(offset:number)=>[x-hw+cut,y-hh+offset,x+hw-cut,y-hh+offset,
     x+hw,y+offset,x+hw-cut,y+hh+offset,x-hw+cut,y+hh+offset,x-hw,y+offset]
@@ -53,11 +84,7 @@ function fret(c:Pen,x:number,y:number,hw:number,hh:number,label:string,ink:strin
   c.textAlign='center';c.textBaseline='middle'
   c.fillStyle=label==='0'?'#fffbef':'#0a1120'
   c.fillText(label,x,y+.8,hw*1.45)
-  if(bend){
-    const arrow=x+hw*.75
-    line(c,'#f8f2d8',1.8,arrow,y-hh*.6,arrow,y-hh-6)
-    path(c,'#f8f2d8',arrow-4,y-hh-4,arrow+4,y-hh-4,arrow,y-hh-10)
-  }
+  mark(c,x,y,hw,hh,p)
 }
 
 function notes(c:Pen,g:Camera,frame:Frame,span:number,boxes:NoteBox[]){
@@ -106,7 +133,7 @@ function notes(c:Pen,g:Camera,frame:Frame,span:number,boxes:NoteBox[]){
       }
       last.set(s,y)
       caps.push(()=>{
-        fret(c,u,y,hw,hh,String(p.fret),ink,now,p.bend??false)
+        fret(c,u,y,hw,hh,String(p.fret),ink,now,p)
         boxes.push({x:u,y,rx:hw+3,ry:hh+4,at})
       })
     }

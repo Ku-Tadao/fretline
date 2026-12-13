@@ -82,7 +82,7 @@ export function shell(){
         <div class="spacer"></div>
         <div class="segmented">${tool('scroll','scroll','Horizontal scrolling tab','Scroll')}${tool('page','page','Page view','Page')}${tool('highway','highway','3D note highway (H)','3D Highway')}</div>
         <button id="staff" title="Show standard notation too">Notation</button><button id="boardToggle" title="Show where the notes sit on the neck">Fretboard</button>
-        <button id="mirror" title="Reverse the lane order for left-handed practice">Mirror</button>
+        <button id="layout" title="Switch between string lanes and the guitar neck">Lanes</button><button id="mirror" title="Reverse the lane order for left-handed practice">Mirror</button><button id="lefty" title="Flip the neck for left-handed players">Left-handed</button>
         <button id="wide" title="Hide tools for a wider stage (F)">Focus</button>
         <div class="zoomer">${tool('smaller','zoomOut','Zoom out')}<span id="zoom">125%</span>${tool('larger','zoomIn','Zoom in')}</div>
       </div>
@@ -116,7 +116,7 @@ export function shell(){
       <div class="modules">
         <div class="control"><label for="rate">Speed</label><div>${tool('slower','minus','Slower (−)')}<button id="rate" title="Reset speed">100%</button>${tool('faster','plus','Faster (+)')}</div></div>
         <div class="control"><label for="shift">Pitch</label><div>${tool('down','minus','Down a semitone')}<button id="shift" title="Reset pitch">0 st</button>${tool('up','plus','Up a semitone')}</div></div>
-        <div class="control"><label for="repeat">Loop</label><div><button id="pointA" title="Set loop start here ([)">A</button>${tool('repeat','loop','Toggle loop (L)')}<button id="pointB" title="Set loop end here (])">B</button></div></div>
+        <div class="control"><label for="repeat">Loop</label><div><button id="pointA" title="Set loop start here ([)">A</button>${tool('repeat','loop','Toggle loop (L)')}<button id="pointB" title="Set loop end here (])">B</button><button id="trainer" aria-label="Speed trainer" aria-haspopup="dialog" aria-pressed="false">Trainer</button></div></div>
       </div>
       <div class="volume">${tool('mute','audio','Mute playback (M)')}<input type="range" id="volume" aria-label="Playback volume" value="68" min="0" max="100"></div>
     </div>
@@ -136,10 +136,24 @@ export function shell(){
     <p class="fine">Files stay on this PC. Use music you have permission to practise with.</p>
     <div class="row"><button id="demo">Try the demo</button><span class="spacer"></span><button class="primary" id="load" disabled>Open song ${icon('arrow')}</button></div>
   </dialog>
+  <dialog id="trainerDlg" aria-labelledby="trainerTitle">
+    <form method="dialog"><h2 id="trainerTitle">Speed trainer</h2><button aria-label="Close">${icon('close')}</button></form>
+    <p>Repeat an A–B loop and increase the speed after each set of passes. Your pitch stays the same.</p>
+    <form id="trainerForm">
+      <div class="trainerGrid">
+        <label for="trainerFrom">Start (%)</label><input id="trainerFrom" type="number" value="60" min="50" max="149" required>
+        <label for="trainerTarget">Target (%)</label><input id="trainerTarget" type="number" value="100" min="51" max="150" required>
+        <label for="trainerStep">Increase (points)</label><input id="trainerStep" type="number" value="5" min="1" max="25" required>
+        <label for="trainerPasses">Passes per step</label><input id="trainerPasses" type="number" value="2" min="1" max="16" required>
+      </div>
+      <p id="trainerStatus" role="status"></p>
+      <div class="row"><button id="trainerStop" type="button" hidden>Stop trainer</button><span class="spacer"></span><button id="trainerStart" class="primary" type="submit">Start at A</button></div>
+    </form>
+  </dialog>
   <dialog id="helpDlg"><form method="dialog"><h2>Practising with Fretline</h2><button aria-label="Close">${icon('close')}</button></form>
     <p>Open a tab to hear a synthesized arrangement. Add the matching recording in Mix. Check the alignment in Sync. If you only have audio, start in Draft.</p>
-    <p>Click a beat to seek. Set A and B as you listen, then use Loop to repeat that section. Change the speed without changing the tuning. Pitch moves the recording and expected input in semitones.</p>
-    <p>In 3D Highway, play the frets at the amber line. A hollow 0 is an open string. Linked frets form a chord. Follow each coloured ribbon until it ends. Click a fret to seek. Mirror reverses the lanes. Zoom changes how many seconds you can see ahead.</p>
+    <p>Click a beat to seek. Set A and B as you listen, then use Loop to repeat that section. Open Trainer next to B to build up to a target speed over several passes. Pitch moves the recording and expected input in semitones.</p>
+    <p>In 3D Highway, play the frets at the amber line. A hollow 0 is an open string. Linked frets form a chord. Follow each coloured ribbon until it ends. Click a fret to seek. Mirror reverses the lanes. Neck turns the stage into the guitar neck, frets left to right: the camera follows your hand, the shaded band is your hand position, and a blue line announces the next shift. Ghost outlines on the board show where your fingers go next. Left-handed flips the neck. Zoom changes how many seconds you can see ahead.</p>
     <div class="keys">${[['Play or pause','Space'],['Previous / next bar','←   →'],['Start','Home'],['Set A / B','[   ]'],['Loop','L'],['Slower / faster','−   +'],['Mute','M'],['Open files','Ctrl O'],['Skip wait target','Enter'],['Toggle 3D highway','H'],['Focus / restore tools','F / Esc'],['Previous / next 3D note',',   .']].map(([text,key])=>`<div>${text}<kbd>${key}</kbd></div>`).join('')}</div>
     <p class="fine">Fretline 0.2 · Runs entirely on this PC<br>Music notation by alphaTab. Time and pitch by Signalsmith Stretch. See the included notices for licences.</p>
   </dialog>`

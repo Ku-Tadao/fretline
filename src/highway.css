@@ -5,7 +5,8 @@
 .toolbar .segmented,.toolbar .zoomer{flex-shrink:0}
 .toolbar #highway{color:var(--amber-hi)}
 .toolbar #highway[aria-pressed=true]{color:#ffe0a6;background:#ffb64821}
-.sheet:not(.highway) :is(#mirror,#wide,#wayCue),
+.sheet:not(.highway) :is(#mirror,#layout,#lefty,#wide,#wayCue),
+.sheet:not(.neck-view) #lefty,
 .highway :is(#board,#staff,#boardToggle,#next){display:none}
 .highway :is(#score,#draft){visibility:hidden;pointer-events:none}
 #road{display:block;position:absolute;inset:0;width:100%;height:100%;z-index:3;touch-action:manipulation}

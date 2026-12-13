@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Added a **Neck** layout to the 3D highway, next to **Lanes**. Left to right is the guitar neck: real 12-TET fret wires evened out towards the body, inlays, strings stacked on the board, notes at their fret with time as depth, and open strings spanning the hand's window. The choice is remembered.
+- The Neck camera follows the hand: it eases to the frets of the upcoming notes, shades the current hand position and announces each shift on the floor before it arrives. It reads the audio clock, so seeking jumps and pausing freezes it; with reduced motion it steps instead of gliding.
+- Chords are framed as one shape and named when the score names them. Ghost outlines on the board preview the next finger positions.
+- Fretline now reads slides, hammer-ons and pull-offs, palm mutes, natural and artificial harmonics, vibrato and bend sizes from Guitar Pro and MusicXML. Both layouts mark them; in Neck, slides travel across the frets.
+- Added **Left-handed** to flip the neck. In Neck, **Mirror** puts the low string on top. Still Canvas 2D with no new dependencies.
+
 ## 0.2.0 (3D highway)
 
 - Added a perspective note highway alongside Scroll and Page. It uses the existing transport, per-string fret positions, sync anchors and practice judgements. Audio-only, percussion and non-fretted parts keep their usual views.

@@ -382,6 +382,7 @@ export function inputPanel(app:Studio){
   }
   for(const b of pane.querySelectorAll<HTMLElement>('[data-mode]')) b.onclick=()=>{
     state.mode=b.dataset.mode as Mode
+    if(state.mode==='wait')app.stopTrainer()
     reset(app)
     inputPanel(app)
   }
@@ -440,7 +441,8 @@ export const liveHooks={
     $('results').hidden=true
   },
   pause:summary,
-  seek(app:Studio){reset(app)},
+  seek(app:Studio,position?:number){reset(app,position)},
+  trainingBlocked:()=>state.mode==='wait',
   key(app:Studio,key:string){
     if(key==='enter'&&state.mode==='wait'&&state.waiting>=0){void app.play();return true}
     return false

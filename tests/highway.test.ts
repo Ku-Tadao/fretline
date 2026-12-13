@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import * as alphaTab from '@coderline/alphatab'
-import { camera, fullyFretted, mapHighway, stepTarget, visible, type WindowClock } from '../src/highway-model.ts'
+import { camera, fretMid, fretX, fullyFretted, handPositions, inlay, mapHighway, neckCamera, neckView, neckViews, stepTarget, visible, visibleHands, type WindowClock } from '../src/highway-model.ts'
 import { demoChart, demoStems } from '../src/demo.ts'
 import { channels, mix } from '../src/audio.ts'
 import { exportXml } from '../src/draft-data.ts'
@@ -134,4 +134,86 @@ test('Ember Bay is an ordinary two-part 8-bar score with playable original audio
     for(const sample of track)peak=Math.max(peak,Math.abs(sample))
     assert.ok(peak>.15&&peak<1,'normal unclipped mix: '+peak)
   }
+})
+
+test('neck frets follow 12-TET, softened so frets near the body stay readable',()=>{
+  near(fretX(0),0);near(fretX(24),24)
+  const widths=Array.from({length:24},(_,i)=>fretX(i+1)-fretX(i))
+  for(let i=1;i<24;i++)assert.ok(widths[i]<widths[i-1],'each fret is narrower than the last')
+  // True 12-TET would make fret 1 four times wider than fret 24.
+  assert.ok(widths[0]/widths[23]>2&&widths[0]/widths[23]<3)
+  assert.ok(fretX(12)>12,'the octave is past the middle of 24 frets')
+  for(let f=1;f<=24;f++)assert.ok(fretMid(f)>fretX(f-1)&&fretMid(f)<fretX(f))
+  assert.deepEqual([3,5,7,9,12,15,24,4].map(inlay),[1,1,1,1,2,1,2,0])
+})
+
+test('hand positions ignore open strings and shift only beyond a five-fret stretch',()=>{
+  const at=(t:number,...frets:number[])=>({at:t,notes:frets.map(f=>({p:note(t,.1,1,f)}))})
+  assert.deepEqual(handPositions([at(0,0),at(1,3,5),at(2,0,7),at(3,4),at(4,10,12),at(5,9)]),[
+    {at:1,lo:3,hi:7},{at:4,lo:9,hi:13}])
+})
+
+test('the neck camera keeps upcoming positions in view, eases before each shift and jumps on seek',()=>{
+  const map=mapHighway(targets([note(0,.4,6,3),note(.5,.4,5,5),note(4,.4,4,12),note(4.5,.4,3,14),note(9,.4,1,1)]),[],6,identity)
+  const views=map.views
+  assert.equal(views.length,3)
+  for(const v of views){
+    assert.ok(v.hi-v.lo>=7&&v.lo>=0)
+    assert.ok(v.start<v.step&&v.step<v.at,'the move ends before the shift arrives')
+  }
+  assert.ok(views[1].lo<=12-2&&views[1].hi>=15)
+  // Before the shift: still at the first position. After: at the second.
+  assert.deepEqual(neckView(views,2.9),{lo:views[0].lo,hi:views[0].hi})
+  assert.deepEqual(neckView(views,views[1].step),{lo:views[1].lo,hi:views[1].hi})
+  const half=neckView(views,(views[1].start+views[1].step)/2)
+  near(half.lo,(views[0].lo+views[1].lo)/2)
+  // A pure function of the clock: seeking back or forward lands exactly.
+  assert.deepEqual(neckView(views,8.9),neckView(views,8.9))
+  assert.deepEqual(neckView(views,0),{lo:views[0].lo,hi:views[0].hi})
+  // Reduced motion steps: never between two views.
+  for(let t=0;t<10;t+=.05){
+    const v=neckView(views,t,true)
+    assert.ok(views.some(w=>w.lo===v.lo&&w.hi===v.hi))
+  }
+  assert.deepEqual(neckView([],1),{lo:0,hi:7})
+  assert.equal(neckViews([]).length,0)
+})
+
+test('upcoming hand positions announce a shift inside the look-ahead',()=>{
+  const map=mapHighway(targets([note(0,.4,6,3),note(2,.4,4,12)]),[],6,identity)
+  const hands=visibleHands(map,clock(1),3)
+  assert.equal(hands.length,2)
+  near(hands[0].from,0);near(hands[0].to,1)
+  assert.equal(hands[1].shift,true);near(hands[1].from,1)
+  assert.equal(visibleHands(map,clock(1,{speed:.5}),3)[1].from,2)
+})
+
+test('the neck camera maps frets across the screen, flips for left-handers and stacks strings',()=>{
+  const view={lo:2,hi:10}
+  const cam=neckCamera(980,538,6,view),lefty=neckCamera(980,538,6,view,false,true),mirror=neckCamera(980,538,6,view,true)
+  const s=cam.project(0)
+  assert.ok(s.x(fretX(2))>0&&s.x(fretX(10))<980&&s.x(fretX(2))<s.x(fretX(10)))
+  assert.ok(lefty.project(0).x(fretX(2))>lefty.project(0).x(fretX(10)))
+  assert.ok(s.y(cam.row(1))<s.y(cam.row(6)),'string 1 is on top, as in tab')
+  assert.ok(mirror.project(0).y(mirror.row(1))>mirror.project(0).y(mirror.row(6)))
+  const far=cam.project(1)
+  assert.ok(far.scale<s.scale&&far.floor<s.floor)
+  near(s.floor,cam.ground)
+})
+
+test('alphaTab note effects become slides, legato, palm mutes, harmonics, vibrato and bend amounts',()=>{
+  const chart=loadTab(new TextEncoder().encode(String.raw`\title "Marks" \tuning E4 B3 G3 D3 A2 E2 .
+:4 5.3{sib} 5.3{h} 7.3 7.2{pm} | 12.1{nh} 5.2{ah} 7.4{v} 7.3{b (0 4)} | 5.4{ss} 9.4 7.5{sou} 3.2{b (0 2)}`))
+  const n=chart.parts[0].notes
+  assert.equal(n[0].slideFrom,2)
+  assert.equal(n[2].legato,'h')
+  assert.equal(n[3].mute,true)
+  assert.equal(n[4].harmonic,'natural')
+  assert.equal(n[5].harmonic,'artificial')
+  assert.equal(n[6].vibrato,true)
+  assert.equal(n[7].bend,2,'a full bend is two semitones')
+  assert.equal(n[8].slideTo,9)
+  assert.equal(n[10].slideTo,10)
+  assert.equal(n[11].bend,1)
+  assert.equal(n[1].bend,undefined)
 })

@@ -266,7 +266,11 @@ time{font-family:var(--panel-font);font-variant-numeric:tabular-nums;font-size:1
 #rate,#shift{min-width:56px;font-family:var(--panel-font);font-size:15px;font-variant-numeric:tabular-nums;color:var(--text)}
 #pointA,#pointB{font-family:var(--panel-font);font-size:13px}
 #repeat svg{width:19px;height:19px}
-#repeat[aria-pressed=true]{background:#7cc0ff26;color:var(--sky)}
+#repeat[aria-pressed=true],#trainer[aria-pressed=true]{background:#7cc0ff26;color:var(--sky)}
+#trainer{font-size:12px;margin-left:3px}
+#trainerForm{display:grid;align-items:stretch;gap:12px;margin-bottom:0}
+.trainerGrid{display:grid;grid-template-columns:1fr minmax(72px,96px);align-items:center;gap:8px 16px}
+.trainerGrid input{width:100%}
 .volume{justify-self:end;width:clamp(120px,14vw,200px);gap:4px}
 .volume input{width:100%}
 .volume button{padding:6px;color:var(--muted)}

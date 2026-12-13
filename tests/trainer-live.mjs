@@ -1,0 +1,38 @@
+import assert from 'node:assert/strict'
+import {launch} from './launch.mjs'
+
+const {page,errors,close}=await launch()
+const click=id=>page.locator('#'+id).click()
+const rate=expected=>page.waitForFunction(v=>document.querySelector('#rate').textContent===v+'%',expected)
+try{
+  await click('trainer')
+  assert.equal(await page.locator('#trainerStart').isEnabled(),false)
+  await page.keyboard.press('Escape')
+
+  await page.locator('#seek').fill('0.4')
+  await click('pointA')
+  await page.locator('#seek').fill('1.45')
+  await click('pointB')
+  await click('trainer')
+  await page.locator('#trainerTarget').fill('69')
+  await page.locator('#trainerPasses').fill('1')
+  await click('trainerStart')
+  await rate(60)
+  assert.equal(await page.locator('#trainer').getAttribute('aria-pressed'),'true')
+  assert.ok(Math.abs(Number(await page.locator('#seek').inputValue())-0.4)<0.02)
+  await click('play')
+  await rate(65)
+  await rate(69)
+  assert.equal(await page.locator('#trainer').getAttribute('aria-pressed'),'false')
+  assert.equal(await page.locator('#repeat').getAttribute('aria-pressed'),'true')
+  await click('play')
+  await click('trainer')
+  assert.match(await page.locator('#trainerStatus').innerText(),/Target reached: 69%/)
+  await click('trainerStart')
+  await rate(60)
+  await click('faster')
+  await rate(65)
+  assert.equal(await page.locator('#trainer').getAttribute('aria-pressed'),'false')
+  assert.deepEqual(errors,[])
+  console.log('Trainer: loop required, starts at A, ramps 60 → 65 → 69%, holds target and yields to manual speed')
+}finally{await close()}

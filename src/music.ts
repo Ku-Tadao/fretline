@@ -31,7 +31,12 @@ export function indexAt<T>(list:T[], time:number, get:(x:T)=>number):number {
 }
 export type Stereo = [Float32Array, Float32Array]
 export type Anchor = [number, number] // score seconds, recording seconds
-export type Pluck = { start:number; dur:number; pitch:number; string:number; fret:number; confidence?:number; bend?:boolean }
+/** Optional playing techniques, read from the score. bend is the largest
+ * bend in semitones; slideFrom/slideTo are frets the note slides in from or
+ * out to; legato marks the second note of a hammer-on or pull-off. */
+export type Technique = { bend?:number; slideFrom?:number; slideTo?:number; legato?:'h'|'p';
+  mute?:boolean; harmonic?:'natural'|'artificial'; vibrato?:boolean }
+export type Pluck = { start:number; dur:number; pitch:number; string:number; fret:number; confidence?:number } & Technique
 export type Target = { time:number; pitches:number[]; plucks:Pluck[]; chord?:string }
 export type Bar = {no:number; start:number; end:number; bpm:number; beats:number; denominator:number; section:string}
 export type Beat = {start:number; end:number; no:number; ref:model.Beat}
@@ -73,6 +78,27 @@ export function targets(notes:Pluck[]):Target[] {
     } else out.push({time:n.start,pitches:[n.pitch],plucks:[n]})
   }
   return out
+}
+
+// Unpitched slides in or out travel three frets, like the notation draws them.
+const SLIDE=3
+/** Map alphaTab 1.9 note effects to Fretline's techniques. */
+export function technique(n:model.Note):Technique {
+  const t:Technique={}
+  if(n.hasBend) t.bend=Math.max(.5,(n.maxBendPoint?.value??2)/2)
+  const {SlideInType:In,SlideOutType:Out,HarmonicType:H,VibratoType:V}=alphaTab.model
+  if(n.slideInType===In.IntoFromBelow) t.slideFrom=Math.max(1,n.fret-SLIDE)
+  if(n.slideInType===In.IntoFromAbove) t.slideFrom=n.fret+SLIDE
+  const out=n.slideOutType
+  if((out===Out.Shift||out===Out.Legato)&&n.slideTarget) t.slideTo=n.slideTarget.fret
+  else if(out===Out.OutUp||out===Out.PickSlideUp) t.slideTo=n.fret+SLIDE
+  else if(out===Out.OutDown||out===Out.PickSlideDown) t.slideTo=Math.max(0,n.fret-SLIDE)
+  const from=n.hammerPullOrigin
+  if(from) t.legato=n.fret>=from.fret?'h':'p'
+  if(n.isPalmMute) t.mute=true
+  if(n.harmonicType!==H.None) t.harmonic=n.harmonicType===H.Natural?'natural':'artificial'
+  if(n.vibrato!==V.None) t.vibrato=true
+  return t
 }
 
 export function loadTab(bytes:Uint8Array):Chart {
@@ -139,7 +165,7 @@ export function readScore(score:model.Score):Chart {
               continue
             }
             const pluck={start,dur:Math.max(0.03,end-start),pitch:n.realValue,
-              string:n.string>0 ? st.tuning.length-n.string+1:0, fret:n.fret, bend:n.hasBend}
+              string:n.string>0 ? st.tuning.length-n.string+1:0, fret:n.fret, ...technique(n)}
             notes.push(pluck)
             if(n.tieDestination) ties.set(n,pluck)
           }

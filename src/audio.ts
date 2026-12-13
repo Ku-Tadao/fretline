@@ -47,6 +47,8 @@ export class Transport {
   private pending:Stereo|null=null
   private serial:Promise<unknown>=Promise.resolve()
   private stopAt:number|null=null
+  private clockRevision=0
+  get loopClock(){return this.clockRevision}
   playing=false
   duration=0
   speed=1
@@ -94,7 +96,8 @@ export class Transport {
   private async connect(){
     const ctx=this.context
     if(!ctx.audioWorklet) throw Error('AudioWorklet is unavailable. Install a current WebView2 runtime.')
-    const node=await SignalsmithStretch(ctx,{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[2]})
+    // One unconnected input: the 1.3.2 worklet reads inputList[0] while paused and throws without it.
+    const node=await SignalsmithStretch(ctx,{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[2]})
     this.main=ctx.createGain()
     this.main.gain.value=this.volume
     this.gate=ctx.createGain()
@@ -114,11 +117,11 @@ export class Transport {
       const current=this.pending
       this.pending=null
       await this.node.dropBuffers()
-      // Copy in bounded blocks. The worklet owns these copies, the mixer keeps the originals.
-      for(let i=0;i<current[0].length;i+=RATE*20){
-        const pair=current.map(x=>x.slice(i,i+RATE*20))
-        await this.node.addBuffers(pair,pair.map(p=>p.buffer))
-      }
+      // One buffer only: signalsmith-stretch 1.3.2's worklet throws once playback crosses into a
+      // second added buffer, and a thrown AudioWorklet stays silent for good. The worklet owns this
+      // copy (transferred, not cloned); the mixer keeps the originals.
+      const pair=current.map(x=>x.slice())
+      await this.node.addBuffers(pair,pair.map(p=>p.buffer))
       this.loaded=true
     })
     this.serial=op.catch(()=>{})
@@ -140,6 +143,7 @@ export class Transport {
   }
   private sync(){
     if(!this.node||!this.playing) return
+    this.clockRevision++
     this.startAt=this.context.currentTime+0.018
     const gate=this.gate!.gain
     gate.cancelScheduledValues(this.context.currentTime)
@@ -178,8 +182,8 @@ export class Transport {
     this.stopAt=null
     this.sync()
   }
-  update(params:Partial<Pick<Transport,'speed'|'shift'|'loop'|'a'|'b'>>) {
-    this.origin=this.position
+  update(params:Partial<Pick<Transport,'speed'|'shift'|'loop'|'a'|'b'>>,position=this.position) {
+    this.origin=clamp(position,0,this.duration)
     Object.assign(this,params)
     if(this.loop&&this.b-this.a<0.08) this.loop=false
     if(this.loop&&(this.origin>=this.b||this.origin<this.a)) this.origin=this.a
