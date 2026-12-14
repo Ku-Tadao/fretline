@@ -1,7 +1,6 @@
 // Keep the display awake while practising: playing, or listening in Wait/Score mode.
 // Uses the Screen Wake Lock API. The browser drops the lock when the page is hidden
 // and the OS drops it when the process exits, so it can never outlive the app.
-import { $ } from './ui'
 
 const KEY='fretline.awake'
 let enabled=localStorage.getItem(KEY)!=='off'
@@ -24,11 +23,15 @@ async function sync(want:boolean){
 }
 
 /** Polls `active` and holds the lock while it returns true. */
-export function keepAwake(active:()=>boolean){
-  if(!('wakeLock' in navigator)) return console.warn('[awake] Screen Wake Lock API not supported')
-  const box=$<HTMLInputElement>('awake')
+let active=()=>false
+/** Bind the Settings checkbox. */
+export function awakeBox(box:HTMLInputElement){
   box.checked=enabled
   box.onchange=()=>{enabled=box.checked;localStorage.setItem(KEY,enabled?'on':'off');void sync(active())}
+}
+export function keepAwake(isActive:()=>boolean){
+  if(!('wakeLock' in navigator)) return console.warn('[awake] Screen Wake Lock API not supported')
+  active=isActive
   // Re-acquire after the window is shown again; the browser released it on hide.
   document.addEventListener('visibilitychange',()=>void sync(active()))
   setInterval(()=>void sync(active()),500)

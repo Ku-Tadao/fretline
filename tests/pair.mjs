@@ -35,7 +35,7 @@ try{
   await open(null,'mix.wav')
   await page.waitForSelector('#empty')
   await page.locator('[data-panel=mix]').click()
-  await page.selectOption('#processor',process.env.FRETLINE_PROCESSOR||'cpu')
+  await page.evaluate(p=>localStorage.setItem('fretline.processor',p),process.env.FRETLINE_PROCESSOR||'cpu')
   await click('separate')
   await page.waitForSelector('#s5',{timeout:150000})
   console.log('Separated:',await page.locator('#toast').textContent())

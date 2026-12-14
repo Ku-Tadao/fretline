@@ -45,7 +45,7 @@ Choose **Guitar Hero** on the Practice toolbar for Fretline’s optional concert
 - **Hear one side of the mix.** Many recordings pan the guitars hard left or right. Set the recording, or any stem, to **L** or **R** in Mix to hear that side alone in both ears. It's instant and needs no stem separation. Speed and pitch still work, and drafts and auto-align use the same side.
 - **No tab? Make a draft.** Fretline turns a bass line into tab, a single-note guitar part into tab, or a strummed song into a chord chart. Then fix it in the built-in editor and export it as MusicXML.
 - **Plug in and play.** Use an ASIO audio interface, a Rocksmith cable or other USB guitar cable, or a microphone. Wait mode stops the song at each note until you play it. Score mode rates each note as perfect, good or missed.
-- **No screen timeout mid-song.** The display stays awake while you play along or Wait/Score mode is listening, and can sleep again once you pause. Turn this off under **Help**.
+- **No screen timeout mid-song.** The display stays awake while you play along or Wait/Score mode is listening, and can sleep again once you pause. Turn this off in **Settings**.
 
 ## Install
 
@@ -63,7 +63,7 @@ powershell -ExecutionPolicy Bypass -File scripts\setup.ps1
 
 Add `-Stems` for stem separation and `-Asio` for ASIO input. You can add them later with `-ExtrasOnly -Stems` or `-ExtrasOnly -Asio`.
 
-`-Stems` installs the default stem model, BS-RoFormer SW. Install others with `-Models`, for example `-ExtrasOnly -Models htdemucs-6s,scnet-small`, or `-Models all`. Choose between the installed ones in **Mix → Model**; **Generate Track** uses the same choice when it has the stem it needs, and otherwise the default.
+`-Stems` installs the default stem model, BS-RoFormer SW. Install others with `-Models`, for example `-ExtrasOnly -Models htdemucs-6s,scnet-small`, or `-Models all`. Choose between the installed ones in **Settings** (the gear tab in Studio), or in the setup guide that opens the first time you start Fretline; **Generate Track** uses the same choice when it has the stem it needs, and otherwise the default.
 
 | Model (`-Models` id) | Stems | MVSep SDR, bass / guitar | 4-min song, GPU / CPU | Needs (VRAM / RAM) | Licence of the weights |
 |---|---|---|---|---|---|
@@ -73,7 +73,7 @@ Add `-Stems` for stem separation and `-Asio` for ASIO input. You can add them la
 | HT-Demucs FT (`htdemucs-ft`) | 4, no guitar | 12.1 / – dB | 30 s / 5 min | 5.5 / 3.1 GB | MIT |
 | SCNet Small (`scnet-small`) | 4, no guitar | not rated | 10 s / 60 s | 1.6 / 1.3 GB | MIT |
 
-Scores are SDR from the MVSep Multisong (bass) and Guitar leaderboards, checked 2026-12-14; higher is better. Times and memory were measured on an RTX 3080 Ti (12 GB) with 4 CPU threads. The Mix panel shows the same scores and estimates the time for the open recording on your PC. It warns when a model needs more video memory than your GPU has, because DirectML then spills into system memory and runs many times slower, and when the CPU route needs more RAM than you have. The Mel-RoFormer guitar model is converted once during setup, which needs a Python with PyTorch: set `FRETLINE_TORCH_PYTHON` if it isn't `python` on PATH.
+Scores are SDR from the MVSep Multisong (bass) and Guitar leaderboards, checked 2026-12-14; higher is better. Times and memory were measured on an RTX 3080 Ti (12 GB) with 4 CPU threads. Settings shows the same scores with a time estimate for your PC and marks the best model that fits it; Mix shows the estimate for the open recording. Both warn when a model needs more video memory than your GPU has, because DirectML then spills into system memory and runs many times slower, or when the CPU route needs more RAM than you have. The Mel-RoFormer guitar model is converted once during setup, which needs a Python with PyTorch: set `FRETLINE_TORCH_PYTHON` if it isn't `python` on PATH.
 
 Models with 4 stems leave the guitar in Other.
 
@@ -83,7 +83,7 @@ To uninstall, delete the folder.
 
 - Windows 11, 64-bit. Windows 10 with the WebView2 runtime should work but is untested.
 - About 1.3 GB of disk space.
-- Stem separation prefers a compatible DirectML GPU and falls back to CPU. Speed depends on the song and your hardware. Choose **CPU** in the Mix panel to bypass GPU acceleration.
+- Stem separation prefers a compatible DirectML GPU and falls back to CPU. Speed depends on the song and your hardware. Choose **CPU** under Processor in Settings to bypass GPU acceleration.
 - For playing along: an audio interface with ASIO gives the lowest latency. A Rocksmith cable or a microphone also works.
 
 ## Quick start

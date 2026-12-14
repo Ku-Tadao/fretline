@@ -1,4 +1,4 @@
-import { analyze,features,receiveStem } from './native'
+import { analyze,features,pickSeparator,processor,receiveStem } from './native'
 import { channels,routed } from './audio'
 import { clock,indexAt,pin,type Anchor,type Stereo } from './music'
 import { $,button,esc,icon,input,problem,select,set,tell,tool } from './ui'
@@ -6,14 +6,12 @@ import type { Studio } from './studio'
 import { restoreMix } from './recent'
 
 export async function split(app:Studio) {
-  const processor=select('processor')?.value||'auto'
-  const model=select('separator')?.value||undefined
   const s=app.song
   const result=await app.task('Preparing stem separation…',async signal=>{
     const info=await features()
     if(!info.stems) throw Error('No stem model is installed. Run scripts\\setup.ps1 -Stems.')
     const {names,frames,processor:device,model:used}=await analyze<{names:string[];frames:number;processor:string;model:string}>(
-      app,'split',s.data,{processor,model},signal)
+      app,'split',s.data,{processor:processor(),model:pickSeparator(info)?.id},signal)
     const label=info.separators.find(m=>m.id===used)?.label??used
     const data:Record<string,Stereo>={}
     for(let i=0;i<names.length;i++){

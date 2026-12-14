@@ -46,6 +46,9 @@ export async function launch(file=process.argv[2]||'src-tauri/target/release/fre
     })
     page.on('pageerror',e=>{console.error('[JS]',String(e));errors.push(String(e))})
     page.setDefaultTimeout(12000)
+    // A fresh profile would open the first-run guide over everything.
+    await page.waitForSelector('#setupDlg',{state:'attached'})
+    await page.evaluate(()=>{localStorage.setItem('fretline.setup','1');document.querySelector('#setupDlg')?.close()})
     if(entry==='studio'){
       await page.locator('#resume').click()
       await page.locator('#studioTools').click()

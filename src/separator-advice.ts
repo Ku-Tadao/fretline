@@ -29,6 +29,14 @@ export function advise(cost:Cost,hw:Hardware,processor:string,duration:number):A
   return {device:gpu?'GPU':'CPU',seconds,warnings}
 }
 
+/** The best-scoring model that runs on this PC without a warning. If none does, the quickest. */
+export function recommend<T extends {cost:Cost;rating:{bass?:number;guitar?:number}}>(models:T[],hw:Hardware,processor='auto'){
+  const score=(m:T)=>(m.rating.bass??0)+(m.rating.guitar??0)
+  const rated=models.map(m=>({m,a:advise(m.cost,hw,hw.gpu?processor:'cpu',240)}))
+  return (rated.filter(r=>!r.a.warnings.length).sort((x,y)=>score(y.m)-score(x.m))[0]
+    ??rated.sort((x,y)=>x.a.seconds-y.a.seconds)[0])?.m
+}
+
 const gb=(n:number)=>(n<10?n.toFixed(1):Math.round(n))+' GB'
 
 export function duration(seconds:number){

@@ -24,7 +24,8 @@ const paths={
  help:'M12 2a10 10 0 100 20 10 10 0 000-20zm-3 7a3 3 0 116 0c0 2-3 2-3 5m0 3v.2',
  undo:'M8 5l-5 5 5 5M3 10h12a5 5 0 010 10h-4',
  redo:'M16 5l5 5-5 5m5-5H9a5 5 0 000 10h4',
- arrow:'M4 12h16m-6-6l6 6-6 6'
+ arrow:'M4 12h16m-6-6l6 6-6 6',
+ gear:'M12 5a7 7 0 100 14 7 7 0 000-14zM12 9.5a2.5 2.5 0 100 5 2.5 2.5 0 000-5zM12 5V2.5M12 19v2.5M5 12H2.5M19 12h2.5M17 7l1.7-1.7M7 7L5.3 5.3M7 17l-1.7 1.7M17 17l1.7 1.7'
 }
 export type Icon=keyof typeof paths
 export const icon=(name:Icon)=>`<svg aria-hidden="true" viewBox="0 0 24 24" fill="${name==='play'?'currentColor':'none'}" stroke="currentColor" stroke-width="${name==='pause'?4:1.8}" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[name]}"/></svg>`
@@ -110,7 +111,7 @@ export function shell(){
       </div>
     </section>
     <aside id="tools">
-      <div class="tabs">${tab('mix','mix','Mix')}${tab('sync','sync','Sync')}${tab('draft','draft','Draft')}${tab('input','mic','Input')}</div>
+      <div class="tabs">${tab('mix','mix','Mix')}${tab('sync','sync','Sync')}${tab('draft','draft','Draft')}${tab('input','mic','Input')}<button data-panel="settings" class="gear" title="Settings" aria-label="Settings">${icon('gear')}</button></div>
       <div id="panel"></div>
     </aside>
   </section>
@@ -183,8 +184,12 @@ export function shell(){
     <p>Neck turns the stage into the guitar neck, frets left to right: the camera follows your hand, the shaded band is your hand position, and a blue line announces the next shift. Ghost outlines on the board show where your fingers go next. Left-handed flips the neck.</p>
     <h3>Keys</h3>
     <div class="keys">${[['Play or pause','Space'],['Previous / next bar','←   →'],['Start','Home'],['Set A / B','[   ]'],['Loop','L'],['Previous / next section','PgUp   PgDn'],['Slower / faster','−   +'],['Mute','M'],['Open files','Ctrl O'],['Skip wait target','Enter'],['Toggle 3D highway','H'],['Focus / restore tools','F / Esc'],['Previous / next 3D note',',   .'],['Loop bars in the overview','Shift ←  →']].map(([text,key])=>`<div>${text}<kbd>${key}</kbd></div>`).join('')}</div>
-    <label class="check"><input type="checkbox" id="awake" checked> Keep the screen awake while playing or listening in Wait and Score mode</label>
     <p class="fine">Fretline 0.2 · Runs entirely on this PC<br>Music notation by alphaTab. Time and pitch by Signalsmith Stretch. See the included notices for licences.</p>
+  </dialog>
+  <dialog id="setupDlg" class="wide" aria-labelledby="setupTitle">
+    <form method="dialog"><h2 id="setupTitle"></h2><button aria-label="Close">${icon('close')}</button></form>
+    <div id="setupBody"></div>
+    <div class="row"><div class="dots" id="setupDots"></div><span class="spacer"></span><button id="setupBack">Back</button><button class="primary" id="setupNext"></button></div>
   </dialog>
   <dialog id="sectionDlg"><form method="dialog"><h2>Section at <span id="sectionAt"></span></h2><button aria-label="Close">${icon('close')}</button></form>
     <p>Name the section that starts at this bar. Fretline keeps your sections for this song on this PC.</p>

@@ -1,7 +1,7 @@
 import { channels } from './audio'
 import { makeDraft, type DraftInfo } from './draft-data'
 import { TUNINGS, type Stereo } from './music'
-import { analyze, features, job, pickSeparator, pushAudio, receiveWav } from './native'
+import { analyze, features, job, pickSeparator, processor, pushAudio, receiveWav } from './native'
 import type { Song, Studio } from './studio'
 
 export type Instrument='guitar'|'bass'
@@ -56,7 +56,7 @@ export async function generate(app:Studio,source:string|File,kind:Instrument,ste
     const data=await app.audio.decode(audio)
     step(1)
     await pushAudio(app,data,signal)
-    const result=await job<{names:string[];frames:number}>('split',{processor:'auto',model:separator.id},signal,e=>{
+    const result=await job<{names:string[];frames:number}>('split',{processor:processor(),model:separator.id},signal,e=>{
       if(e.type==='progress')app.progress(e.message,e.fraction)
     })
     const stem=await receiveWav(result.names.indexOf(kind==='bass'?'Bass':'Guitar'),result.frames,signal)

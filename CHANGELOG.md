@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.0 (Setup guide and Settings)
+
+- **Setup guide:** the first time Fretline starts, three short steps show what it found on your PC (RAM, GPU and video memory), let you choose a stem model with the best fit already selected, and point out where things are. Reopen it from Settings.
+- **Settings tab:** the gear tab in Studio holds the stem model, the processor (GPU or CPU) and the keep-awake switch. Each model is a card with its scores, a time estimate for your PC and any memory warning, and one is marked "Best for this PC". Mix now shows only which model will run and how long the open recording should take.
+- The processor choice is remembered, and **Generate Track** uses it too.
+- **Dropdowns** now match the rest of the app: a dark rounded list with the current choice marked, instead of the Windows list. This needs WebView2 135 or newer; older runtimes keep the Windows list.
+
 ## 0.5.0 (Swappable stem models)
 
 - Stem separation now defaults to **BS-RoFormer SW**, which separates bass and guitar far more cleanly than HT-Demucs (14.6 vs about 12 dB SDR on bass, 9.0 vs 5.3 dB on guitar, MVSep leaderboards). Its weights have no declared licence, so it is for personal use only.

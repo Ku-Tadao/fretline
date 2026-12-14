@@ -7,6 +7,7 @@ import { draftKey,draftPanel,draftRefresh,draftTick,setupDraftView } from './dra
 import { boardRefresh,boardTick } from './fretboard'
 import { inputPanel,liveHooks,practising } from './live'
 import { keepAwake } from './awake'
+import { settingsPanel,setupGuide } from './settings'
 import { sectionKey,sectionsRefresh,sectionsTick,setupSections } from './sections'
 import { setupRecent } from './recent'
 import { setupClick } from './click'
@@ -22,6 +23,7 @@ const app=new Studio({
     if(p==='sync'){syncPanel(app);return true}
     if(p==='draft') return draftPanel(app)
     if(p==='input') return inputPanel(app)
+    if(p==='settings') return settingsPanel(app)
     return false
   },
   refresh(app){draftRefresh(app);boardRefresh(app);sectionsRefresh(app)},
@@ -54,4 +56,5 @@ if('__TAURI_INTERNALS__' in window){
   $('winClose').onclick=()=>void win.close()
 }
 void liveHooks.init()
+void setupGuide(app).catch(problem)
 keepAwake(()=>app.audio.playing||practising())

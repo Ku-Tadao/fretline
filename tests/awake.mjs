@@ -30,6 +30,7 @@ try{
   const paused=requests('after pause')
   if(playing) assert.ok(/DISPLAY:\r?\n(?!None)/.test(playing)&&/DISPLAY:\r?\nNone/.test(paused),'powercfg shows the request only while playing')
   // Setting off: playing takes no lock.
+  await page.locator('[data-panel=settings]').click()
   await page.evaluate(()=>{const b=document.querySelector('#awake');b.checked=false;b.dispatchEvent(new Event('change'))})
   const before=log.length
   await page.locator('#play').click()
