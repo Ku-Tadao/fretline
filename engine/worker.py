@@ -20,6 +20,9 @@ def main():
     if task == 'download':
         from youtube import download
         return download(config, progress)
+    if task == 'hardware':
+        from hardware import hardware
+        return hardware()
     if task in ('devices', 'listen'):
         from capture import devices, listen
         return devices(config) if task == 'devices' else listen(config, emit)

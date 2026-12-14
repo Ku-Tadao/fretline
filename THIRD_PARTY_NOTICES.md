@@ -36,7 +36,11 @@ Not in the repository or the release zip. Setup fetches each file from its origi
 | mpmath | 1.4.1 | BSD-3-Clause |
 | Basic Pitch model | 0.4.0 | Apache-2.0, © Spotify |
 | Beat This! ONNX model | | MIT (https://huggingface.co/nilsbc/beat-this-onnx, from https://github.com/CPJKU/beat_this) |
+| BS-RoFormer SW 6-stem ONNX model | | Weights: no declared licence, personal use only (https://huggingface.co/koidn/bs-roformer-sw-onnx, from the BS-Rofo-SW-Fixed checkpoint rehosted at https://huggingface.co/enerjazzer/BS-ROFO-SW-Fixed). Architecture MIT (https://github.com/lucidrains/BS-RoFormer). Setup modifies the graph so it runs on DirectML |
+| Mel-Band RoFormer guitar model (becruily) | | Weights: non-commercial use (https://huggingface.co/becruily/mel-band-roformer-guitar). Setup converts the checkpoint to ONNX with model code from https://github.com/ZFTurbo/Music-Source-Separation-Training (MIT, © 2024 Roman Solovyev), pinned to commit 3e6b501 |
 | HT-Demucs 6-stem ONNX model | | MIT (https://huggingface.co/StemSplitio/htdemucs-6s-onnx, from https://github.com/facebookresearch/demucs). Setup modifies the graph so it runs on DirectML |
+| HT-Demucs FT ONNX models | | MIT (https://huggingface.co/StemSplitio/htdemucs-ft-onnx, from https://github.com/facebookresearch/demucs). Setup modifies the graphs so they run on DirectML |
+| SCNet Small ONNX model | | MIT (https://huggingface.co/Healthykid/scnet-small-onnx; model https://github.com/starrytong/SCNet, © 2024 starrytong; checkpoint released in ZFTurbo/Music-Source-Separation-Training, © 2024 Roman Solovyev) |
 
 If you redistribute a folder that includes `runtime\` after running setup with `-Asio`, the ASIO-enabled PortAudio DLL in it falls under GPLv3.
 

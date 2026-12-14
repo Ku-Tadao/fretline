@@ -4,8 +4,10 @@ from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import importlib
 import json
+import os
 from pathlib import Path
 import shutil
+import subprocess
 import sys
 import urllib.request
 import zipfile
@@ -16,7 +18,7 @@ CACHE = ROOT / '.cache'
 MODELS = ROOT / 'runtime' / 'models'
 LIB = ROOT / 'runtime' / 'python' / 'packages'
 BEAT = 'https://huggingface.co/nilsbc/beat-this-onnx/resolve/0d66b58ee1b3b42ec5e82334949626295f3ed82b/'
-DEMIX = 'https://huggingface.co/StemSplitio/htdemucs-6s-onnx/resolve/49df9b6989cf2150840ea65b0bef77a2e471b678/'
+SEPARATORS = json.loads((ROOT / 'engine' / 'separators.json').read_text(encoding='utf-8'))
 
 
 def check(path, sha):
@@ -78,9 +80,25 @@ def install(item, args):
                 shutil.copyfileobj(src, out)
 
 
+def install_separator(m, prepare, schema):
+    sources = [fetch(dict(name=m['label'], url=d['url'], sha256=d['sha256']))[1] for d in m['download']]
+    if m['prepare'] == 'export':
+        # No ONNX release exists; convert the checkpoint with a Python that has PyTorch.
+        torch_python = os.environ.get('FRETLINE_TORCH_PYTHON') or shutil.which('python') or 'python'
+        core = CACHE / (Path(m['files'][0]).stem + '-core.onnx')
+        print('Converting', m['label'], 'with', torch_python, flush=True)
+        if subprocess.run([torch_python, str(HERE / 'export_guitar.py'), str(sources[0]), str(core)]).returncode:
+            raise RuntimeError('Converting ' + m['label'] + ' needs a Python with PyTorch. Set FRETLINE_TORCH_PYTHON '
+                               'to one, or install: pip install torch einops rotary-embedding-torch beartype librosa onnx')
+        sources = [core]
+    for source, target in zip(sources, m['files']):
+        prepare('gates' if m['prepare'] == 'export' else m['prepare'], source, MODELS / target, schema, len(m['stems']))
+
+
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('--stems', action='store_true')
+    parser.add_argument('--stems', action='store_true', help='install the default separation model')
+    parser.add_argument('--models', default='', help='comma-separated separation model ids, or "all"')
     parser.add_argument('--asio', action='store_true')
     parser.add_argument('--extras-only', action='store_true')
     args = parser.parse_args()
@@ -96,10 +114,15 @@ def main():
             dict(name='Beat This! mel filters', url=BEAT+'logmel.onnx',
                  sha256='f5afa499f5a42b05ea89a214561170cd4b76f92d67d3227f7c9833e8d79bbb43'),
         ])
-    if args.stems:
-        items.append(dict(name='HT-Demucs 6-stem (MIT, ONNX export by StemSplit)',
-                          url=DEMIX+'htdemucs_6s_fp16weights.onnx',
-                          sha256='7ce55792e2231c93fbf92de95f5fd5b3a5e6c89f7db690dfd693e8f1dce56869'))
+    known = {m['id']: m for m in SEPARATORS['models']}
+    wanted = [x for x in args.models.split(',') if x]
+    wanted = list(known) if wanted == ['all'] else wanted
+    if args.stems and SEPARATORS['default'] not in wanted:
+        wanted.insert(0, SEPARATORS['default'])
+    unknown = [x for x in wanted if x not in known]
+    if unknown:
+        raise SystemExit('Unknown separation model: ' + ', '.join(unknown) + '. Choose from: ' + ', '.join(known))
+    separators = [known[x] for x in wanted]
     with ThreadPoolExecutor(max_workers=4) as pool:
         for item in pool.map(fetch, items):
             install(item, args)
@@ -109,7 +132,7 @@ def main():
     importlib.invalidate_caches()
     import numpy
     import onnxruntime as ort
-    if args.stems:
+    if separators:
         # Load only the generated protobuf definition from the pinned ONNX wheel.
         _, wheel = fetch(dict(name='ONNX schema',
             url='https://files.pythonhosted.org/packages/38/ce/102fd4a0b2a6d111a9c86745e084c4c68c0ee020eaa359a03a8d43e4646f/onnx-1.23.2-cp312-abi3-win_amd64.whl',
@@ -118,7 +141,12 @@ def main():
         sys.path.insert(0,str(HERE))
         import onnx_ml_pb2
         from prepare_stems import prepare
-        prepare(MODELS/'htdemucs_6s_fp16weights.onnx',MODELS/'demucs-fft-v1.onnx',onnx_ml_pb2)
+        for m in separators:
+            install_separator(m, prepare, onnx_ml_pb2)
+    if not args.extras_only:
+        sys.path.insert(0,str(HERE))
+        import tools
+        tools.setup()
     print('Offline worker ready. NumPy', numpy.__version__, 'ONNX Runtime', ort.__version__,
           ort.get_available_providers())
 

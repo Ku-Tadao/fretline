@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.0 (Swappable stem models)
+
+- Stem separation now defaults to **BS-RoFormer SW**, which separates bass and guitar far more cleanly than HT-Demucs (14.6 vs about 12 dB SDR on bass, 9.0 vs 5.3 dB on guitar, MVSep leaderboards). Its weights have no declared licence, so it is for personal use only.
+- Pick the stem model in **Mix → Model**. Five are supported: BS-RoFormer SW, the Mel-RoFormer guitar model by becruily, HT-Demucs 6s, HT-Demucs FT and SCNet Small. Install them with `scripts\setup.ps1 -Models <ids>` or `-Models all`. **Generate Track** uses your choice when it has the needed stem.
+- 4-stem models and the guitar model show only the stems they make; what they don't separate stays in Other.
+- `setup.cmd` now installs yt-dlp, Deno (the JavaScript runtime yt-dlp needs for YouTube) and FFmpeg for YouTube import, checked against their published SHA-256. Copies already on PATH are used when they are up to date. Run setup again to update yt-dlp when YouTube imports start failing.
+- **Mix → Model** shows each model's MVSep bass and guitar scores, and estimates how long the open recording will take on this PC. It warns when a model needs more video memory than the GPU has or more RAM than the PC has, because those runs can be many times slower.
+
 ## 0.4.1 (Setup fix)
 
 - The release zip now stores folders with standard forward-slash paths. Earlier zips used backslashes, which some extractors don't turn into folders, so `scripts\setup.ps1` could go missing.

@@ -7,18 +7,20 @@ import { restoreMix } from './recent'
 
 export async function split(app:Studio) {
   const processor=select('processor')?.value||'auto'
+  const model=select('separator')?.value||undefined
   const s=app.song
   const result=await app.task('Preparing stem separation…',async signal=>{
     const info=await features()
-    if(!info.stems) throw Error('Six-stem weights are missing. Run the included local extras setup for stems.')
-    const {names,frames,processor:device}=await analyze<{names:string[];frames:number;processor:string}>(
-      app,'split',s.data,{processor},signal)
+    if(!info.stems) throw Error('No stem model is installed. Run scripts\\setup.ps1 -Stems.')
+    const {names,frames,processor:device,model:used}=await analyze<{names:string[];frames:number;processor:string;model:string}>(
+      app,'split',s.data,{processor,model},signal)
+    const label=info.separators.find(m=>m.id===used)?.label??used
     const data:Record<string,Stereo>={}
     for(let i=0;i<names.length;i++){
       app.progress('Loading '+names[i].toLowerCase()+'…',0.85+0.15*i/names.length)
       data[names[i]]=await receiveStem(i,frames,signal)
     }
-    return {data,device}
+    return {data,device:names.length+' stems · '+label+' · '+device}
   })
   if(!result||s!==app.song)return
   // Separation hears the full stereo image; the chosen side moves onto every stem.
@@ -27,7 +29,7 @@ export async function split(app:Studio) {
   restoreMix(s)
   await app.remix()
   app.panel('mix')
-  tell('Six stems ready · '+result.device)
+  tell(result.device)
 }
 
 export async function autoSync(app:Studio) {

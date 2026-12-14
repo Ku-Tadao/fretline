@@ -85,9 +85,35 @@ impl Session {
 #[tauri::command]
 pub fn capabilities(workspace: State<'_, Workspace>) -> Value {
     let root = &workspace.root;
+    // Separation models whose files are all installed, as listed in engine/separators.json.
+    let registry: Value = fs::read(root.join("engine/separators.json"))
+        .ok()
+        .and_then(|bytes| serde_json::from_slice(&bytes).ok())
+        .unwrap_or(Value::Null);
+    let separators: Vec<Value> = registry["models"]
+        .as_array()
+        .map(|models| {
+            models
+                .iter()
+                .filter(|m| {
+                    m["files"].as_array().is_some_and(|files| {
+                        files.iter().all(|f| {
+                            f.as_str()
+                                .is_some_and(|f| root.join("runtime/models").join(f).is_file())
+                        })
+                    })
+                })
+                .map(|m| json!({"id":m["id"],"label":m["label"],"about":m["about"],"licence":m["licence"],"stems":m["stems"],"rating":m["rating"],"cost":m["cost"]}))
+                .collect()
+        })
+        .unwrap_or_default();
     json!({
         "ready":workspace.runtime_check().is_ok(),
-        "stems":root.join("runtime/models/demucs-fft-v1.onnx").is_file(),
+        "stems":!separators.is_empty(),
+        "separators":separators,
+        "defaultSeparator":registry["default"],
+        "ratingSource":registry["ratingSource"],
+        "costMeasured":registry["costMeasured"],
         "asio":root.join("runtime/python/packages/_sounddevice_data/portaudio-binaries/libportaudio64bit-asio.dll").is_file()
     })
 }
@@ -165,6 +191,7 @@ fn execute(
 ) -> Reply<Value> {
     let slot = match action.as_str() {
         "devices" | "listen" => "input",
+        "hardware" => "hardware",
         "split" | "align" | "draft" | "download" => "analysis",
         _ => return Err("Unknown operation".into()),
     };

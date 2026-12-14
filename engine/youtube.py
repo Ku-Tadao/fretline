@@ -8,6 +8,21 @@ import tempfile
 from pathlib import Path
 
 
+ROOT = Path(__file__).resolve().parent.parent
+TOOLS = ROOT / 'runtime' / 'tools.json'
+
+
+def tool(key):
+    """The copy setup chose (scripts/tools.py), else one on PATH."""
+    try:
+        path = json.loads(TOOLS.read_text(encoding='utf-8')).get(key)
+        if path and (ROOT / path).is_file():
+            return str(ROOT / path)
+    except (OSError, ValueError):
+        pass
+    return shutil.which(key + '.exe')
+
+
 def run(args, folder):
     try:
         job = subprocess.run(args, cwd=folder, stdin=subprocess.DEVNULL, capture_output=True,
@@ -18,22 +33,24 @@ def run(args, folder):
         reason = job.stderr.decode('utf-8', 'replace').strip().splitlines()
         if any('403' in line or 'format is not available' in line for line in reason):
             raise ValueError('No public audio stream was available. Try another video or use local audio.')
-        raise ValueError('Import failed. ' + (reason[-1][:340] if reason else 'Try a different recording.'))
+        raise ValueError('Import failed. ' + (reason[-1][:300] if reason else 'Try a different recording.')
+                         + ' If YouTube imports keep failing, run setup.cmd again to update yt-dlp.')
 
 
 def download(config, progress):
     video = config.get('video')
     if not isinstance(video, str) or not re.fullmatch(r'[A-Za-z0-9_-]{11}', video):
         raise ValueError('Paste a single YouTube video link.')
-    downloader, ffmpeg = shutil.which('yt-dlp.exe'), shutil.which('ffmpeg.exe')
-    if not downloader or not ffmpeg:
-        raise RuntimeError('Install yt-dlp and FFmpeg on PATH, then restart Fretline. You can also use a local recording.')
+    downloader, deno, ffmpeg = (tool(k) for k in ('yt-dlp', 'deno', 'ffmpeg'))
+    if not downloader or not deno or not ffmpeg:
+        raise RuntimeError('YouTube import needs yt-dlp, Deno and FFmpeg. Run setup.cmd again to install them. '
+                           'You can also use a local recording.')
     progress('Downloading audio from YouTube…', 0.05)
     with tempfile.TemporaryDirectory(dir='.') as folder:
         root = Path(folder)
         # Fixed source host, output template and flags. No shell, browser cookies or user config.
         run([downloader, '--ignore-config', '--no-plugin-dirs', '--no-playlist', '--no-progress',
-             '--check-formats',
+             '--check-formats', '--js-runtimes', 'deno:' + deno,
              '--socket-timeout', '20', '--retries', '2', '--max-filesize', '120M',
              '--match-filter', '!is_live & duration <= 900', '--write-info-json', '--write-thumbnail',
              '-f', 'bestaudio/best', '-o', 'song.%(ext)s', 'https://www.youtube.com/watch?v=' + video], folder)

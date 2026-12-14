@@ -15,6 +15,8 @@ def load(name, gpu=False):
     opts.intra_op_num_threads = 4
     opts.inter_op_num_threads = 1
     opts.log_severity_level = 3
+    # The arena keeps the separation graph's 10 GB peak for the whole session.
+    opts.enable_cpu_mem_arena = False
     opts.execution_mode = ort.ExecutionMode.ORT_SEQUENTIAL
     providers = ['CPUExecutionProvider']
     if gpu and 'DmlExecutionProvider' in ort.get_available_providers():

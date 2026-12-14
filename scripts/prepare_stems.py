@@ -1,9 +1,8 @@
-"""Keep the trained neural network, perform the Fourier transforms outside ONNX.
+"""Turn a downloaded separation graph into the one Fretline runs. Only run on checksum-verified local files.
 
-The pinned export implements FFT as four 4096-tap convolutions and unrolls
-overlap-add normalization into over 21,000 nodes. This exhausts DirectML memory
-on some 12 GB devices. Replace these transforms with standard local NumPy FFTs.
-This is only run on a private, checksum-verified local checkpoint at setup.
+gates:  rewrite sigmoid gates as (tanh(x/2)+1)/2. Unpatched, DirectML puts BS-RoFormer SW over 100% off CPU.
+demucs: also cut HT-Demucs's convolution STFT and unrolled ISTFT out of the graph (over 21,000 nodes that
+        exhaust DirectML memory on some 12 GB cards); fourier.py does them with NumPy FFTs instead.
 """
 from pathlib import Path
 import sys
@@ -25,8 +24,8 @@ def expand_gates(graph, schema):
             updated.append(n)
             continue
         def op(kind,src,tag):
-            out=n.output[0] if not tag else n.name+'/'+tag
-            new=schema.NodeProto(name=n.name+'/'+(tag or 'gate'),op_type=kind,input=src,output=[out])
+            out=n.output[0] if not tag else n.output[0]+'/'+tag
+            new=schema.NodeProto(name=n.output[0]+'/'+(tag or 'gate'),op_type=kind,input=src,output=[out])
             updated.append(new)
             return out
         x=op('Mul',[n.input[0],half.name],'half')
@@ -37,13 +36,7 @@ def expand_gates(graph, schema):
     graph.node.extend(updated)
 
 
-def prepare(source, target, schema):
-    model = schema.ModelProto()
-    model.ParseFromString(source.read_bytes())
-    graph = model.graph
-    if len(graph.node) != 24819 or graph.node[195].name != '/real_stft/Conv':
-        raise RuntimeError('Unexpected graph. Verify the model hash.')
-
+def cut_demucs(graph, schema, stems):
     def tensor(container, name, shape):
         v = container.add()
         v.name = name
@@ -51,14 +44,18 @@ def prepare(source, target, schema):
         for d in shape:
             v.type.tensor_type.shape.dim.add().dim_value = d
 
-    del graph.output[:]
+    made = {o for node in graph.node for o in node.output}
     inputs = ['/real_stft/Conv_output_0','/real_stft/Conv_1_output_0']
+    outputs = ['/real_istft/Gather_5_output_0','/real_istft/Gather_6_output_0','/Add_4_output_0']
+    if not made.issuperset(inputs+outputs):
+        raise RuntimeError('Unexpected Demucs graph. Verify the model hash.')
+    del graph.output[:]
     for name in inputs:
         tensor(graph.input,name,[2,2049,340])
-    for name in ['/real_istft/Gather_5_output_0','/real_istft/Gather_6_output_0']:
-        tensor(graph.output,name,[12,2049,340])
-    tensor(graph.output,'/Add_4_output_0',[1,6,2,343980])
-    required = {out.name for out in graph.output}
+    for name in outputs[:2]:
+        tensor(graph.output,name,[2*stems,2049,340])
+    tensor(graph.output,outputs[2],[1,stems,2,343980])
+    required = set(outputs)
     keep = []
     for node in reversed(graph.node):
         if not required.isdisjoint(node.output) and node.output[0] not in inputs:
@@ -66,13 +63,14 @@ def prepare(source, target, schema):
             required.update(node.input)
     del graph.node[:]
     graph.node.extend(reversed(keep))
-    expand_gates(graph,schema)
-    model.doc_string = 'Fretline local inference graph. Fourier transforms externalized, sigmoid gates expanded.'
+
+
+def prepare(kind, source, target, schema, stems=6):
+    model = schema.ModelProto()
+    model.ParseFromString(source.read_bytes())
+    if kind == 'demucs':
+        cut_demucs(model.graph, schema, stems)
+    expand_gates(model.graph, schema)
+    model.doc_string = 'Fretline local inference graph: ' + kind + ' preparation.'
     target.write_bytes(model.SerializeToString())
-    print('Prepared split model with',len(graph.node),'nodes.')
-
-
-if __name__ == '__main__':
-    sys.path.insert(0,str(ROOT / '.cache' / 'graph-tools' / 'onnx'))
-    import onnx_ml_pb2
-    prepare(MODELS/'htdemucs_6s_fp16weights.onnx', MODELS/'demucs-fft-v1.onnx', onnx_ml_pb2)
+    print('Prepared', target.name, 'with', len(model.graph.node), 'nodes.')

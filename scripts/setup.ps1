@@ -1,6 +1,7 @@
 # Windows PowerShell 5.1 or newer. All files, including the cache, stay here.
 [CmdletBinding()]
-param([switch]$Stems, [switch]$Asio, [switch]$ExtrasOnly)
+# -Stems installs the default stem model; -Models picks any from engine\separators.json, e.g. -Models htdemucs-6s,scnet-small or -Models all.
+param([switch]$Stems, [string[]]$Models = @(), [switch]$Asio, [switch]$ExtrasOnly)
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 # Plain .NET instead of Get-FileHash/Expand-Archive: those fail when PowerShell 7 starts this script.
@@ -27,6 +28,7 @@ if (!$ExtrasOnly) {
 if (!(Test-Path -LiteralPath $exe)) { throw 'Run setup.ps1 without -ExtrasOnly once first.' }
 $flags = @()
 if ($Stems) { $flags += '--stems' }
+if ($Models.Count) { $flags += '--models'; $flags += ($Models -join ',') }
 if ($Asio) { $flags += '--asio' }
 if ($ExtrasOnly) { $flags += '--extras-only' }
 & $exe -I -B -u (Join-Path $PSScriptRoot 'bootstrap.py') @flags

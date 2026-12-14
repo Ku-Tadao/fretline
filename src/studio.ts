@@ -10,6 +10,7 @@ import { $,active,button,dialog,drawWave,esc,hoverWave,icon,input,problem,select
 import { noteDrop,opened,pick,recall,recentList,songId } from './recent'
 
 import type { Recording } from './generate'
+import { separatorPicker } from './native'
 
 export type Song={
   generated?:Recording
@@ -259,9 +260,11 @@ export class Studio {
       ${s.demo?`<hr><div class="stack">
         ${s.draft?'':`<button id="study">${icon('track')}${s.study?'Back to Copper Coast':'Try chord study'}</button>`}
         <h3>Play your own song</h3><p>Open a Guitar Pro or MusicXML tab, a recording, or both together.</p><button id="own">${icon('open')} Choose files</button>${recentList()}</div>`:
-      `${s.audio?(studio?'':`<p>Separate guitar, bass, vocals, drums, piano and the remaining mix on this PC.</p>
+      `${s.audio?(studio?'':`<p>Split the recording into stems on this PC. Which stems you get depends on the model.</p>
        <button class="primary" id="separate">${icon('mix')}Separate stems</button>
-       <label>Processor<select id="processor"><option value="auto">GPU if available</option><option value="cpu">CPU</option></select></label>`):
+       <label>Model<select id="separator"></select></label>
+       <label>Processor<select id="processor"><option value="auto">GPU if available</option><option value="cpu">CPU</option></select></label>
+       <div class="stack" id="separatorAbout"></div>`):
        `<p>Playing a synthesized guide from the imported tab.</p>
         <button id="soloGuide" aria-pressed="${s.soloGuide}">${s.soloGuide?'Play all parts':'Solo selected part'}</button>`}
        <hr><div class="stack">${tool('attach','sync',s.audio?'Replace recording':'Attach recording',s.audio?'Replace recording':'Attach recording')}
@@ -273,7 +276,10 @@ export class Studio {
       $('attach').onclick=()=>void pick('addAudio')
       if(!s.chart) $('attachTab').onclick=()=>void pick('addTab')
       if(!s.audio) $('soloGuide').onclick=()=>void this.renderGuide(!s.soloGuide)
-      else if(!studio) $('separate').onclick=()=>this.hooks.split?.(this)
+      else if(!studio){
+        $('separate').onclick=()=>this.hooks.split?.(this)
+        void separatorPicker(select('separator'),select('processor'),$('separatorAbout'),this.audio.duration).catch(problem)
+      }
     }
     const bindRoute=(id:string,set:(r:Route)=>void)=>{for(const [r] of routes) $(id+'-'+r).onclick=()=>{set(r);this.mixerPanel();void this.remix().catch(problem)}}
     if(s.audio&&!studio) bindRoute('rec',r=>s.route=r)

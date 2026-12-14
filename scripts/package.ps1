@@ -11,8 +11,8 @@ if (-not $NoBuild) { npm run release; if ($LASTEXITCODE) { throw 'Build failed' 
 if (Test-Path $stage) { Remove-Item -Recurse -Force $stage }
 New-Item -ItemType Directory -Force "$stage\engine", "$stage\scripts" | Out-Null
 Copy-Item src-tauri\target\release\fretline.exe $stage
-Copy-Item engine\*.py "$stage\engine"
-Copy-Item scripts\setup.ps1, scripts\bootstrap.py, scripts\prepare_stems.py, scripts\wheels.json "$stage\scripts"
+Copy-Item engine\*.py, engine\*.json "$stage\engine"
+Copy-Item scripts\setup.ps1, scripts\bootstrap.py, scripts\prepare_stems.py, scripts\export_guitar.py, scripts\tools.py, scripts\wheels.json "$stage\scripts"
 Copy-Item setup.cmd, README.md, LICENSE, THIRD_PARTY_NOTICES.md, CHANGELOG.md, RESULTS.md $stage
 node scripts\notices.mjs "$stage\licenses"
 if ($LASTEXITCODE) { throw 'Collecting licences failed' }

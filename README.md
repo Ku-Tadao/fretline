@@ -10,7 +10,7 @@ It's a self-made take on what Rocksmith and ToneLib Jam do, for any song you hav
 
 Choose **6-String Guitar** or **4-String Bass**. Play *Copper Coast* for single notes or *Ember Bay* for chords. Both exercises work offline. For your own music, paste a YouTube video link and select **Generate Track**, or choose **Use local audio**. Use recordings you have permission to download. Choose **Open files** for a tab, a matching recording, or the manual draft workflow.
 
-Generation needs the stem model installed by `setup.cmd`. YouTube import also needs `yt-dlp.exe` and `ffmpeg.exe` on your Windows PATH. Install them separately and restart Fretline. Choose a public video up to 15 minutes long. Live streams, playlists without a selected video and sign-in protected videos are unsupported. The downloader limits the source to 120 MB and does not use browser cookies.
+Generation needs the stem model, and YouTube import needs yt-dlp, Deno (the JavaScript runtime yt-dlp uses for YouTube) and FFmpeg. `setup.cmd` installs all of them. If YouTube imports start failing, run `setup.cmd` again to update yt-dlp. Choose a public video up to 15 minutes long. Live streams, playlists without a selected video and sign-in protected videos are unsupported. The downloader limits the source to 120 MB and does not use browser cookies.
 
 Fretline isolates the chosen instrument, estimates notes and maps them to standard tuning. Guitar generation can assign several simultaneous pitches to separate strings. It may miss quiet notes or include overtones, particularly with distorted or layered guitars. Use **Scroll → Draft** to check and edit the transcription. Out-of-range notes stay in the draft and are skipped in practice.
 
@@ -52,7 +52,7 @@ Choose **Guitar Hero** on the Practice toolbar for Fretline’s optional concert
 ### Install from the ZIP (no build tools needed)
 
 1. Download `fretline-0.4.1-windows-x64.zip` from the [Releases page](https://github.com/Ku-Tadao/fretline/releases) (or find it in `release\` if you built it yourself) and unzip it somewhere you have write access, such as `Documents\Fretline`.
-2. In that folder, right-click `setup.cmd` and choose **Open** (or double-click it). It downloads a private copy of Python and the AI models (about 270 MB, all kept inside the Fretline folder) and checks every file's SHA-256. It takes a few minutes and only has to run once.
+2. In that folder, right-click `setup.cmd` and choose **Open** (or double-click it). It downloads a private copy of Python and the AI models (about 270 MB), plus yt-dlp, Deno and FFmpeg for YouTube import (up to about 190 MB more). Everything stays inside the Fretline folder, and every file's SHA-256 is checked. If you already have yt-dlp, Deno or FFmpeg on your PATH at the latest version or newer, setup uses yours instead. It takes a few minutes. Run it again any time to update the YouTube tools.
 3. Start `fretline.exe`.
 
 Setup installs stem separation and ASIO support by default. To leave them out, run it from PowerShell with options instead:
@@ -63,12 +63,26 @@ powershell -ExecutionPolicy Bypass -File scripts\setup.ps1
 
 Add `-Stems` for stem separation and `-Asio` for ASIO input. You can add them later with `-ExtrasOnly -Stems` or `-ExtrasOnly -Asio`.
 
+`-Stems` installs the default stem model, BS-RoFormer SW. Install others with `-Models`, for example `-ExtrasOnly -Models htdemucs-6s,scnet-small`, or `-Models all`. Choose between the installed ones in **Mix → Model**; **Generate Track** uses the same choice when it has the stem it needs, and otherwise the default.
+
+| Model (`-Models` id) | Stems | MVSep SDR, bass / guitar | 4-min song, GPU / CPU | Needs (VRAM / RAM) | Licence of the weights |
+|---|---|---|---|---|---|
+| BS-RoFormer SW (`bs-roformer-sw`, default) | 6 | 14.6 / 9.0 dB | 45 s / 10 min | 9.1 / 9.2 GB | None declared: personal use only |
+| Mel-RoFormer guitar (`melband-guitar`) | Guitar + Other | – / 5.3 dB | 5 min / 5 min | 10.2 / 4.2 GB | Non-commercial |
+| HT-Demucs 6s (`htdemucs-6s`) | 6 | 11.4 / 5.3 dB | 10 s / 75 s | 1.5 / 2.4 GB | MIT |
+| HT-Demucs FT (`htdemucs-ft`) | 4, no guitar | 12.1 / – dB | 30 s / 5 min | 5.5 / 3.1 GB | MIT |
+| SCNet Small (`scnet-small`) | 4, no guitar | not rated | 10 s / 60 s | 1.6 / 1.3 GB | MIT |
+
+Scores are SDR from the MVSep Multisong (bass) and Guitar leaderboards, checked 2026-12-14; higher is better. Times and memory were measured on an RTX 3080 Ti (12 GB) with 4 CPU threads. The Mix panel shows the same scores and estimates the time for the open recording on your PC. It warns when a model needs more video memory than your GPU has, because DirectML then spills into system memory and runs many times slower, and when the CPU route needs more RAM than you have. The Mel-RoFormer guitar model is converted once during setup, which needs a Python with PyTorch: set `FRETLINE_TORCH_PYTHON` if it isn't `python` on PATH.
+
+Models with 4 stems leave the guitar in Other.
+
 To uninstall, delete the folder.
 
 ### Requirements
 
 - Windows 11, 64-bit. Windows 10 with the WebView2 runtime should work but is untested.
-- About 1 GB of disk space.
+- About 1.3 GB of disk space.
 - Stem separation prefers a compatible DirectML GPU and falls back to CPU. Speed depends on the song and your hardware. Choose **CPU** in the Mix panel to bypass GPU acceleration.
 - For playing along: an audio interface with ASIO gives the lowest latency. A Rocksmith cable or a microphone also works.
 
@@ -187,8 +201,8 @@ The measurement and part of the desktop test use tabs in `test-songs/`. That fol
 - `scripts/` holds setup, packaging and test scripts; `tests/` holds the checks.
 
 A few design choices, with reasons:
-- **HT-Demucs 6-stem for separation.** It is MIT licensed and gives a separate guitar stem. Better-scoring models had no declared licence.
-- **DirectML instead of CUDA.** One package covers NVIDIA, AMD and Intel GPUs without installing CUDA. The model's STFT moved out of the graph into NumPy, and its sigmoid gates were rewritten as `(tanh(x/2)+1)/2` to get around a DirectML bug. GPU output matches CPU within 0.02%.
+- **Several stem models, one list.** `engine/separators.json` names each model's files, checksums, stems and preparation. Setup, the worker and the app all read it, and `engine/fourier.py` holds each model family's STFT front end. BS-RoFormer SW is the default: on the MVSep leaderboards it scores 14.6 dB SDR on bass and 9.0 dB on guitar, against about 12 dB and 5.3 dB for HT-Demucs.
+- **DirectML instead of CUDA.** One package covers NVIDIA, AMD and Intel GPUs without installing CUDA. Every separation model's STFT runs in NumPy outside the graph, and setup rewrites sigmoid gates as `(tanh(x/2)+1)/2` to get around a DirectML bug that otherwise puts BS-RoFormer SW's GPU output over 100% off. `tests/check_split.py` checks GPU against CPU for every installed model.
 - **Fretline's own code** for bass pitch (it reaches 31 Hz), onset detection, chords, fingering, alignment and scoring.
 - **Checks for the expected notes when scoring,** rather than transcribing what you play. Rocksmith and Yousician work the same way.
 
@@ -198,6 +212,8 @@ Only import recordings you have permission to use. Fretline supports local files
 
 ## Licence
 
-Fretline is MIT licensed, see [LICENSE](LICENSE). The libraries, models and font it uses are listed with their licences in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). All of them allow free use.
+Fretline is MIT licensed, see [LICENSE](LICENSE). The libraries, models and font it uses are listed with their licences in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). All of them allow free use, except two optional stem models: BS-RoFormer SW's weights have no declared licence and the Mel-RoFormer guitar weights are non-commercial.
+
+yt-dlp (Unlicense), Deno (MIT) and FFmpeg (GPL build from gyan.dev) are separate programs that setup downloads on your PC from their official releases. They aren't in this repository or the release zip.
 
 ASIO support uses Steinberg's ASIO SDK. It isn't in this repository or the release zip: setup downloads it, on your PC, inside PortAudio. Its open-source variant is GPLv3, so anyone redistributing a folder that already contains it must follow GPLv3 for that file. "ASIO" is a trademark of Steinberg Media Technologies GmbH.

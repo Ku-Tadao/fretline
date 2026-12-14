@@ -1,0 +1,189 @@
+{
+  "default": "bs-roformer-sw",
+  "models": [
+    {
+      "id": "bs-roformer-sw",
+      "label": "BS-RoFormer SW",
+      "about": "Best overall: the highest bass and guitar scores here, and fast on a GPU with enough memory.",
+      "licence": "Weights have no declared licence: personal use only.",
+      "family": "roformer_sw",
+      "chunk": 588800,
+      "stems": [
+        "Bass",
+        "Drums",
+        "Other",
+        "Vocals",
+        "Guitar",
+        "Piano"
+      ],
+      "prepare": "gates",
+      "files": [
+        "bs-roformer-sw-v1.onnx"
+      ],
+      "download": [
+        {
+          "url": "https://huggingface.co/koidn/bs-roformer-sw-onnx/resolve/592bdba62edafd83e4c5e85d9f9b51d69c47653d/bs_roformer_sw6.onnx",
+          "sha256": "f8b5d6cf72a4ee6e16e007dca423e9fcab0f64bcafd0b77f55cbb2b34cd72169"
+        }
+      ],
+      "rating": {
+        "bass": 14.6,
+        "guitar": 9.0
+      },
+      "cost": {
+        "gpu": 0.18,
+        "cpu": 2.6,
+        "vram": 9.1,
+        "ram": 9.2
+      }
+    },
+    {
+      "id": "melband-guitar",
+      "label": "Mel-RoFormer guitar (becruily)",
+      "about": "Guitar only; everything else lands in Other. Its MVSep guitar score is about HT-Demucs 6s's, so try it when another model's guitar sounds wrong.",
+      "licence": "Weights are free for non-commercial use only.",
+      "family": "melband",
+      "chunk": 485100,
+      "stems": [
+        "Guitar",
+        "Other"
+      ],
+      "prepare": "export",
+      "files": [
+        "becruily-guitar-v1.onnx"
+      ],
+      "download": [
+        {
+          "url": "https://huggingface.co/becruily/mel-band-roformer-guitar/resolve/e9624f565871f933ac48b7b2af3fbadf763bf438/becruily_guitar.ckpt",
+          "sha256": "83472bbf125774af5282d2e0b86df89eaf2dd45e8a4ec8d68e820ebf3e42a83c"
+        }
+      ],
+      "rating": {
+        "guitar": 5.3
+      },
+      "cost": {
+        "gpu": 1.3,
+        "cpu": 1.3,
+        "vram": 10.2,
+        "ram": 4.2
+      }
+    },
+    {
+      "id": "htdemucs-6s",
+      "label": "HT-Demucs 6s",
+      "about": "6 stems, quick even on CPU, with a weaker guitar stem.",
+      "licence": "MIT.",
+      "family": "demucs",
+      "chunk": 343980,
+      "stems": [
+        "Drums",
+        "Bass",
+        "Other",
+        "Vocals",
+        "Guitar",
+        "Piano"
+      ],
+      "prepare": "demucs",
+      "files": [
+        "demucs-fft-v1.onnx"
+      ],
+      "download": [
+        {
+          "url": "https://huggingface.co/StemSplitio/htdemucs-6s-onnx/resolve/49df9b6989cf2150840ea65b0bef77a2e471b678/htdemucs_6s_fp16weights.onnx",
+          "sha256": "7ce55792e2231c93fbf92de95f5fd5b3a5e6c89f7db690dfd693e8f1dce56869"
+        }
+      ],
+      "rating": {
+        "bass": 11.4,
+        "guitar": 5.3
+      },
+      "cost": {
+        "gpu": 0.04,
+        "cpu": 0.31,
+        "vram": 1.5,
+        "ram": 2.4
+      }
+    },
+    {
+      "id": "htdemucs-ft",
+      "label": "HT-Demucs FT",
+      "about": "Fine-tuned Demucs, four models per window. No guitar stem; guitar stays in Other.",
+      "licence": "MIT.",
+      "family": "demucs_bag",
+      "chunk": 343980,
+      "stems": [
+        "Drums",
+        "Bass",
+        "Other",
+        "Vocals"
+      ],
+      "prepare": "demucs",
+      "files": [
+        "demucs-ft-drums-v1.onnx",
+        "demucs-ft-bass-v1.onnx",
+        "demucs-ft-other-v1.onnx",
+        "demucs-ft-vocals-v1.onnx"
+      ],
+      "download": [
+        {
+          "url": "https://huggingface.co/StemSplitio/htdemucs-ft-onnx/resolve/8616370ed541bc183dbe15fb0d54d5f49918f47e/htdemucs_ft_drums_fp16weights.onnx",
+          "sha256": "047764dff888cfb87da917013377d4ec7a134f7419cbe486d9c339aa17975ddd"
+        },
+        {
+          "url": "https://huggingface.co/StemSplitio/htdemucs-ft-onnx/resolve/8616370ed541bc183dbe15fb0d54d5f49918f47e/htdemucs_ft_bass_fp16weights.onnx",
+          "sha256": "b533037176b14b2df31c92a5d5b3d5660d0811b9b360d3db761964768b079961"
+        },
+        {
+          "url": "https://huggingface.co/StemSplitio/htdemucs-ft-onnx/resolve/8616370ed541bc183dbe15fb0d54d5f49918f47e/htdemucs_ft_other_fp16weights.onnx",
+          "sha256": "b739171a7057b3107bb0711c6222d4a619b41b13a8f04026431d30f32ad2bd71"
+        },
+        {
+          "url": "https://huggingface.co/StemSplitio/htdemucs-ft-onnx/resolve/8616370ed541bc183dbe15fb0d54d5f49918f47e/htdemucs_ft_vocals_fp16weights.onnx",
+          "sha256": "0cbe651f535415c9d26a7bb614f7d322dd5a080fa0298f2e50f478030a994dce"
+        }
+      ],
+      "rating": {
+        "bass": 12.1
+      },
+      "cost": {
+        "gpu": 0.13,
+        "cpu": 1.3,
+        "vram": 5.5,
+        "ram": 3.1
+      }
+    },
+    {
+      "id": "scnet-small",
+      "label": "SCNet Small",
+      "about": "The smallest and quickest, also on CPU. No guitar stem, and no MVSep score yet.",
+      "licence": "MIT.",
+      "family": "scnet",
+      "chunk": 485100,
+      "stems": [
+        "Drums",
+        "Bass",
+        "Other",
+        "Vocals"
+      ],
+      "prepare": "gates",
+      "files": [
+        "scnet-small-v1.onnx"
+      ],
+      "download": [
+        {
+          "url": "https://huggingface.co/Healthykid/scnet-small-onnx/resolve/8b5c0b04596657ea37474640c688c87b47ab1af7/scnet_small_T476_f16w.onnx",
+          "sha256": "26027c926d6f7043875dd0c0d41bf0220857121680a9b4c1c3a09fe7f6b17113"
+        }
+      ],
+      "rating": {},
+      "cost": {
+        "gpu": 0.03,
+        "cpu": 0.24,
+        "vram": 1.6,
+        "ram": 1.3
+      }
+    }
+  ],
+  "ratingSource": "MVSep leaderboards (SDR in dB, higher is better), checked 2026-12-14",
+  "costMeasured": "RTX 3080 Ti with 12 GB and 4 CPU threads"
+}

@@ -1,7 +1,7 @@
 import { channels } from './audio'
 import { makeDraft, type DraftInfo } from './draft-data'
 import { TUNINGS, type Stereo } from './music'
-import { analyze, features, job, pushAudio, receiveWav } from './native'
+import { analyze, features, job, pickSeparator, pushAudio, receiveWav } from './native'
 import type { Song, Studio } from './studio'
 
 export type Instrument='guitar'|'bass'
@@ -39,7 +39,8 @@ export function arrange(info:DraftInfo){
 export async function generate(app:Studio,source:string|File,kind:Instrument,step:(i:number)=>void){
   return app.task('Preparing audio…',async signal=>{
     const support=await features()
-    if(!support.stems)throw Error('Instrument isolation needs the stem model. Run setup with -Stems.')
+    const separator=pickSeparator(support,kind==='bass'?'Bass':'Guitar')
+    if(!separator)throw Error('Instrument isolation needs a stem model with a '+kind+' stem. Run setup with -Stems.')
     let audio:File,title:string,artist='',thumb=''
     if(typeof source==='string'){
       const video=videoId(source)
@@ -55,7 +56,7 @@ export async function generate(app:Studio,source:string|File,kind:Instrument,ste
     const data=await app.audio.decode(audio)
     step(1)
     await pushAudio(app,data,signal)
-    const result=await job<{names:string[];frames:number}>('split',{processor:'auto'},signal,e=>{
+    const result=await job<{names:string[];frames:number}>('split',{processor:'auto',model:separator.id},signal,e=>{
       if(e.type==='progress')app.progress(e.message,e.fraction)
     })
     const stem=await receiveWav(result.names.indexOf(kind==='bass'?'Bass':'Guitar'),result.frames,signal)

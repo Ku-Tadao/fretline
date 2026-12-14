@@ -3,14 +3,58 @@ import { listen } from '@tauri-apps/api/event'
 import type { Stereo } from './music'
 import { clamp } from './music'
 import type { Studio } from './studio'
+import { advise,duration as spoken,type Cost,type Hardware } from './separator-advice'
+import { esc } from './ui'
 
-type Action='download'|'align'|'split'|'draft'|'devices'|'listen'
+type Action='download'|'align'|'split'|'draft'|'devices'|'listen'|'hardware'
 type Progress = {type:'progress';message:string;fraction:number}
 export type InputEvent = {type:'input'; level:number; midi:number|null; cents:number; onset:number|null; peaks:number[][]; dropped:number; time:number}
 export type Connected = {type:'connected';sampleRate:number;driver:string;channels:number;latency:number}
-export type Features = {ready:boolean;stems:boolean;asio:boolean}
+export type Separator = {id:string;label:string;about:string;licence:string;stems:string[];rating:{bass?:number;guitar?:number};cost:Cost}
+export type Features = {ready:boolean;stems:boolean;asio:boolean;separators:Separator[];defaultSeparator:string;ratingSource:string;costMeasured:string}
 let counter=0
 export const features=()=>invoke<Features>('capabilities')
+
+const SEPARATOR='fretline.separator'
+/** The saved stem model if it is installed and has the stem needed, else the default, else any that has it. */
+export function pickSeparator(info:Features,need?:string){
+  const usable=info.separators.filter(m=>!need||m.stems.includes(need))
+  const saved=localStorage.getItem(SEPARATOR)
+  return usable.find(m=>m.id===saved)??usable.find(m=>m.id===info.defaultSeparator)??usable[0]
+}
+
+let probe:Promise<Hardware>|undefined
+/** This PC's RAM and DirectML GPU, asked once per session. */
+export const hardware=()=>probe??=job<Hardware>('hardware',{},new AbortController().signal,()=>{})
+  .catch(e=>{probe=undefined;throw e})
+
+/** Fill the Mix panel's model list, with each model's scores and how it should run on this PC. */
+export async function separatorPicker(box:HTMLSelectElement,processor:HTMLSelectElement,about:HTMLElement,seconds:number){
+  const [info,hw]=await Promise.all([features(),hardware().catch(()=>null)])
+  box.replaceChildren(...info.separators.map(m=>new Option(m.label+(m.id===info.defaultSeparator?' (recommended)':''),m.id)))
+  box.disabled=!info.separators.length
+  box.value=pickSeparator(info)?.id??''
+  const best=(stem:'bass'|'guitar')=>Math.max(...info.separators.map(m=>m.rating[stem]??0))
+  const bar=(stem:'bass'|'guitar',m:Separator)=>{
+    const score=m.rating[stem]
+    return `<div class="rating"><span>${stem==='bass'?'Bass':'Guitar'}</span>`+(score===undefined?
+      '<small>not separated</small>':
+      `<div class="meter"><i style="width:${Math.round(100*score/best(stem))}%"></i></div><b>${score.toFixed(1)} dB</b>`)+'</div>'
+  }
+  const show=()=>{
+    const m=info.separators.find(m=>m.id===box.value)
+    if(!m){about.innerHTML='<small>No stem model installed. Run scripts\\setup.ps1 -Stems.</small>';return}
+    const rated=m.rating.bass!==undefined||m.rating.guitar!==undefined
+    const advice=hw&&advise(m.cost,hw,processor.value,seconds)
+    about.innerHTML=`<small>${esc(m.about)} ${esc(m.licence)}</small>
+      ${rated?bar('bass',m)+bar('guitar',m)+`<small>${esc(info.ratingSource)}.</small>`:'<small>Not rated on MVSep yet.</small>'}
+      ${advice?`<small>About ${spoken(advice.seconds)} on the ${advice.device} for this recording, from timings on an ${esc(info.costMeasured)}.</small>`+
+        advice.warnings.map(w=>`<p class="warning">${esc(w)}</p>`).join(''):''}`
+  }
+  box.onchange=()=>{localStorage.setItem(SEPARATOR,box.value);show()}
+  processor.onchange=show
+  show()
+}
 
 export async function job<T>(action:Action,options:object,signal:AbortSignal,
     event:(data:Progress|InputEvent|Connected)=>void):Promise<T>{
